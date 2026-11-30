@@ -40,6 +40,8 @@
 - GitHub provenance 支持在线 API 与离线 bundle；离线必须同时提供 out-of-band trusted root，成功后再次核对 publication subject SHA-256，并可发布不含路径/证书/predicate 的不可覆盖回执。
 - 新增 tag-bound `evaluation-publication-provenance.yml`：environment-gated 签发 job 独占 OIDC/attestation 写权限，read-only 验证 job 按 artifact ID 下载并绑定 repository/workflow/tag commit/ref 后生成回执。
 - 发布工作流中的 checkout、Python、attestation 和 artifact actions 全部固定完整 commit；新增契约测试阻止触发器、权限分离、路径约束或验证参数静默放宽。
+- 新增 `evaluation-bind-release` 与 release binding JSON schema v1：要求从 GitHub Release 重新下载的资产与 publication 逐字节一致，并绑定规范资产名、tag/source、commit、repository、signer workflow 和 provenance receipt 摘要。
+- provenance workflow 新增独立 Draft Release job：没有签发权限，只向预建同 tag draft 的空资产名上传，拒绝 `--clobber`，重新下载后才生成绑定回执；工作流测试锁定权限和不可覆盖策略。
 - 新增严格的 repair suite JSON schema v3；聚合 required-path context recall、Top-5 recall、平均命中排名、累计文件/字符、截断率和 fallback 比例，v1 baseline 与历史 v2 repair schema 保留。
 - 终端和 suite Markdown 展示上下文召回、排名与发送规模，使“上下文未命中”和“模型生成失败”可以分别诊断。
 - 新增可审计的 `SourceContext` / `ContextSelection`：从构建输出直接路径出发，有界遍历 Python（含包重导出和唯一模块后缀的 `src/` 布局）、JavaScript/TypeScript 与 C/C++ 本地依赖，并记录选择原因、测试属性、字符数和截断状态。

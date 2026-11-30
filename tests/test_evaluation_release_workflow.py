@@ -34,6 +34,7 @@ def test_attest_and_verify_jobs_have_separate_least_privilege_permissions() -> N
     jobs = workflow["jobs"]
     attest = jobs["attest"]
     verify = jobs["verify"]
+    publish = jobs["publish-release-asset"]
     assert attest["environment"] == "evaluation-publication"
     assert attest["permissions"] == {
         "contents": "read",
@@ -47,6 +48,14 @@ def test_attest_and_verify_jobs_have_separate_least_privilege_permissions() -> N
     }
     assert "id-token" not in verify["permissions"]
     assert verify["needs"] == "attest"
+    assert publish["environment"] == "evaluation-publication-release"
+    assert publish["permissions"] == {
+        "actions": "read",
+        "attestations": "read",
+        "contents": "write",
+    }
+    assert "id-token" not in publish["permissions"]
+    assert set(publish["needs"]) == {"attest", "verify"}
 
 
 def test_every_external_action_is_pinned_to_a_full_commit() -> None:
@@ -78,3 +87,22 @@ def test_attested_and_downloaded_artifact_paths_are_exact() -> None:
     assert "artifact-ids: ${{ needs.attest.outputs.artifact_id }}" in text
     assert "path: verified" in text
     assert "verified/publication.json" in text
+
+
+def test_release_asset_is_draft_only_non_overwriting_and_download_verified() -> None:
+    text, _ = _workflow()
+    required_fragments = (
+        "--json tagName,isDraft,isImmutable,assets",
+        'release.get("isDraft") is not True',
+        "Release asset already exists; historical evidence is never overwritten",
+        'gh release upload "$GITHUB_REF_NAME"',
+        "Release is no longer a draft; refusing asset upload",
+        "Release left draft state during upload; manual incident review is required",
+        'gh release download "$GITHUB_REF_NAME"',
+        "autofix evaluation-bind-release",
+        '"release-download/$ASSET_NAME"',
+        "--output release-binding.json",
+    )
+    for fragment in required_fragments:
+        assert fragment in text
+    assert "--clobber" not in text

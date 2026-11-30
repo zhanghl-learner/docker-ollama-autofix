@@ -1,0 +1,34 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/zhanghl-learner/docker-ollama-autofix/blob/main/schemas/autofix-evaluation-release-binding-v1.schema.json",
+  "title": "AutoFix Evaluation Release Binding v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "version", "verified", "provider", "publication_sha256",
+    "release_asset_sha256", "publication_version", "release", "repository",
+    "tag", "source_ref", "source_digest", "signer_workflow", "asset_name",
+    "provenance_receipt_sha256"
+  ],
+  "properties": {
+    "schema": {"const": "autofix-evaluation-release-binding"},
+    "version": {"const": 1},
+    "verified": {"const": true},
+    "provider": {"const": "github"},
+    "publication_sha256": {"$ref": "#/$defs/sha256"},
+    "release_asset_sha256": {"$ref": "#/$defs/sha256"},
+    "publication_version": {"enum": [1, 2]},
+    "release": {"$ref": "#/$defs/safe_name"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "tag": {"$ref": "#/$defs/safe_name"},
+    "source_ref": {"type": "string", "pattern": "^refs/tags/[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"},
+    "source_digest": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "signer_workflow": {"type": "string", "pattern": "^[^/]+/[^/]+/\\.github/workflows/[^/]+\\.ya?ml$"},
+    "asset_name": {"type": "string", "pattern": "^autofix-evaluation-[A-Za-z0-9][A-Za-z0-9._-]{0,63}\\.json$"},
+    "provenance_receipt_sha256": {"$ref": "#/$defs/sha256"}
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "safe_name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"}
+  }
+}

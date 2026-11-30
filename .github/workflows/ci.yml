@@ -169,3 +169,4 @@ jobs:
           autofix evaluation-sign --help
           autofix evaluation-verify-signature --help
           autofix evaluation-verify-provenance --help
+          autofix evaluation-bind-release --help

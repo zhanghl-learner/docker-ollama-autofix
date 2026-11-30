@@ -32,6 +32,8 @@ jobs:
       publication_sha256: ${{ steps.stage.outputs.publication_sha256 }}
       source_digest: ${{ steps.stage.outputs.source_digest }}
       source_ref: ${{ steps.stage.outputs.source_ref }}
+      release: ${{ steps.stage.outputs.release }}
+      asset_name: ${{ steps.stage.outputs.asset_name }}
 
     steps:
       - name: Check out selected release tag
@@ -120,6 +122,8 @@ jobs:
               output.write(f"publication_sha256={actual}\n")
               output.write(f"source_digest={source_digest}\n")
               output.write(f"source_ref={source_ref}\n")
+              output.write(f"release={relative.stem}\n")
+              output.write(f"asset_name=autofix-evaluation-{relative.stem}.json\n")
           PY
 
       - name: Create GitHub build-provenance attestation
@@ -190,9 +194,140 @@ jobs:
             --json
 
       - name: Upload verified provenance receipt
+        id: upload-verification
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: evaluation-provenance-verification-${{ github.run_id }}
           path: provenance-verification.json
+          if-no-files-found: error
+          retention-days: 90
+
+  publish-release-asset:
+    name: Bind asset to draft GitHub Release
+    needs:
+      - attest
+      - verify
+    runs-on: ubuntu-latest
+    environment: evaluation-publication-release
+    permissions:
+      actions: read
+      attestations: read
+      contents: write
+
+    steps:
+      - name: Check out release verifier source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Download exact attested publication by artifact ID
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          artifact-ids: ${{ needs.attest.outputs.artifact_id }}
+          path: release-input
+
+      - name: Install AutoFix release verifier
+        run: python -m pip install .
+
+      - name: Reverify provenance without signing authority
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUBLICATION_SHA256: ${{ needs.attest.outputs.publication_sha256 }}
+          SOURCE_DIGEST: ${{ needs.attest.outputs.source_digest }}
+          SOURCE_REF: ${{ needs.attest.outputs.source_ref }}
+        run: |
+          set -euo pipefail
+          autofix evaluation-verify-provenance release-input/publication.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/evaluation-publication-provenance.yml" \
+            --source-digest "$SOURCE_DIGEST" \
+            --source-ref "$SOURCE_REF" \
+            --expected-publication-sha256 "$PUBLICATION_SHA256" \
+            --output release-provenance.json \
+            --json
+
+      - name: Require empty matching draft release asset slot
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_NAME: ${{ needs.attest.outputs.asset_name }}
+        run: |
+          set -euo pipefail
+          gh release view "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isImmutable,assets > draft-release.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          release = json.loads(Path("draft-release.json").read_text(encoding="utf-8"))
+          if release.get("tagName") != os.environ["GITHUB_REF_NAME"]:
+              raise SystemExit("Draft Release tag does not match the workflow tag")
+          if release.get("isDraft") is not True or release.get("isImmutable") is True:
+              raise SystemExit("A mutable Draft Release is required before asset upload")
+          assets = release.get("assets")
+          if not isinstance(assets, list):
+              raise SystemExit("GitHub Release assets response is invalid")
+          if any(asset.get("name") == os.environ["ASSET_NAME"] for asset in assets if isinstance(asset, dict)):
+              raise SystemExit("Release asset already exists; historical evidence is never overwritten")
+          PY
+
+      - name: Upload and download exact release asset
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ASSET_NAME: ${{ needs.attest.outputs.asset_name }}
+        run: |
+          set -euo pipefail
+          mkdir -p release-upload
+          cp release-input/publication.json "release-upload/$ASSET_NAME"
+          if [[ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]]; then
+            echo "Release is no longer a draft; refusing asset upload" >&2
+            exit 1
+          fi
+          gh release upload "$GITHUB_REF_NAME" "release-upload/$ASSET_NAME" \
+            --repo "$GITHUB_REPOSITORY"
+          if [[ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]]; then
+            echo "Release left draft state during upload; manual incident review is required" >&2
+            exit 1
+          fi
+          gh release download "$GITHUB_REF_NAME" \
+            --repo "$GITHUB_REPOSITORY" \
+            --pattern "$ASSET_NAME" \
+            --dir release-download
+
+      - name: Bind downloaded Release bytes to provenance
+        shell: bash
+        env:
+          ASSET_NAME: ${{ needs.attest.outputs.asset_name }}
+          SOURCE_DIGEST: ${{ needs.attest.outputs.source_digest }}
+        run: |
+          set -euo pipefail
+          autofix evaluation-bind-release \
+            release-input/publication.json \
+            "release-download/$ASSET_NAME" \
+            release-provenance.json \
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$GITHUB_REF_NAME" \
+            --asset-name "$ASSET_NAME" \
+            --source-digest "$SOURCE_DIGEST" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/evaluation-publication-provenance.yml" \
+            --output release-binding.json
+
+      - name: Upload immutable release binding receipt
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evaluation-release-binding-${{ github.run_id }}
+          path: |
+            release-provenance.json
+            release-binding.json
           if-no-files-found: error
           retention-days: 90

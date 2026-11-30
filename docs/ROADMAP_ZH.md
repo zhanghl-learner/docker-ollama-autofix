@@ -232,6 +232,8 @@ AutoFix 是一个本地优先、安全约束优先的代码修复工程原型与
 
 第三十三切片实现受保护 publication provenance workflow：只接受从 Git tag 手动调度，要求 publication 已跟踪于固定结果目录、内部 release 等于文件名、无符号链接且重复 SHA-256 匹配。受 `evaluation-publication` Environment 约束的 `attest` job 独占 OIDC/attestation 写权限并使用 commit-pinned 官方 action；独立 `verify` job 只有 read 权限，通过 artifact ID 下载同一字节，绑定 repository、signer workflow、tag commit/ref 后生成验证回执。工作流契约测试锁定触发器、最小权限和 action pin。下一阶段可在验证成功后创建不可覆盖 GitHub Release asset，并再次核对 release asset digest 与 attested subject，仍不得上传私有 suite 或原始模型证据。
 
+第三十四切片实现 Draft Release asset 字节绑定：新增 `evaluation-bind-release`，重新验证下载资产与 publication 完全相同，并把规范资产名、repository、tag/source ref、source commit、signer workflow 和 provenance receipt 摘要写入不可覆盖 JSON v1。workflow 第三 job 没有 OIDC/attestation 写权限，只在独立 Environment 批准后向预先存在的同 tag mutable Draft Release 空槽上传；不使用 `--clobber`，上传后重新下载并绑定，私有 suite/日志/diff 始终不上传。下一阶段可增加签名 release index 和单独审批的 draft→published 转换，明确处理多个资产、撤销公告和长期保留策略。
+
 ## 8. 文档维护规则
 
 以后每轮迭代至少检查：

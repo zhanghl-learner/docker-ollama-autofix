@@ -69,6 +69,10 @@ from autofix.evaluation_provenance import (
     EvaluationProvenanceError,
     verify_github_evaluation_provenance,
 )
+from autofix.evaluation_release import (
+    EvaluationReleaseError,
+    bind_evaluation_release_asset,
+)
 from autofix.evaluation_suite import (
     EvaluationSuiteError,
     EvaluationSuiteProgressEvent,
@@ -2201,6 +2205,46 @@ def evaluation_verify_provenance_command(
         console.print(table)
         if output is not None:
             console.print(f"[green]Published immutable verification receipt: {output}[/green]")
+
+
+@app.command("evaluation-bind-release")
+def evaluation_bind_release_command(
+    publication: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, resolve_path=True
+    ),
+    release_asset: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, resolve_path=True
+    ),
+    provenance_receipt: Path = typer.Argument(
+        ..., exists=True, dir_okay=False, resolve_path=True
+    ),
+    repository: str = typer.Option(..., "--repo"),
+    tag: str = typer.Option(..., "--tag"),
+    asset_name: str = typer.Option(..., "--asset-name"),
+    source_digest: str = typer.Option(..., "--source-digest"),
+    signer_workflow: str = typer.Option(..., "--signer-workflow"),
+    output: Path = typer.Option(
+        ..., "--output", dir_okay=False, resolve_path=True
+    ),
+) -> None:
+    """Bind downloaded GitHub Release bytes to verified publication provenance."""
+
+    try:
+        destination = bind_evaluation_release_asset(
+            publication,
+            release_asset,
+            provenance_receipt,
+            output,
+            repository=repository,
+            tag=tag,
+            asset_name=asset_name,
+            expected_source_digest=source_digest,
+            expected_signer_workflow=signer_workflow,
+        )
+    except (OSError, EvaluationReleaseError) as exc:
+        console.print(f"[red]Evaluation release binding failed: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"[green]Published immutable release binding: {destination}[/green]")
 
 
 @app.command("evaluation-trend")

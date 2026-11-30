@@ -39,6 +39,8 @@ cli.py
 
 `evaluation_provenance.py` 不自行实现 Sigstore。它把 exact repository/workflow/source/ref/issuer/predicate 策略转换成固定 `gh attestation verify` argv，由 GitHub CLI 验证证书链和透明日志，再解析 JSON 对 publication SHA-256 subject 做防御性二次核对。离线 bundle 必须与 trusted root 成对出现；输出回执不含路径和原始证明。这样可以跟随官方 verifier 更新密码学实现，同时让 AutoFix 的业务策略、退出码和审计 schema 保持可测试。
 
+`evaluation_release.py` 不信任“上传命令退出 0”这一单点。它消费从 Release 重新下载的文件，并将其与 publication 做逐字节比较，再把 provenance receipt 的 repository/workflow/source/tag/subject 重新绑定到规范资产名。它不调用 `gh`，因此单元测试能覆盖所有拒绝条件；GitHub API 交互留在权限可见的 workflow job。
+
 `.github/workflows/evaluation-publication-provenance.yml` 把签发权限限制在 tag-bound `attest` job；read-only `verify` job 只通过前一 job 的 artifact ID 取文件，并调用上述模块。`test_evaluation_release_workflow.py` 不是替代 GitHub 端密码学集成，而是锁定触发方式、job 权限分离、完整 action commit pin 和 AutoFix 的全部策略参数，避免后续 YAML 维护静默放宽信任边界。
 
 `OllamaClient.model_identity()` 从本机 `/api/tags` 精确解析已选模型，要求 64 位内容 digest，并保留 GGUF 格式、family、parameter size 与 quantization level。`evaluate_suite()` 把这些字段和 Python/系统/架构身份写入 repair suite v6，并按有效用例语言采集 Node、Go、Rust、Java 或 C/C++ 工具链。local 使用 PATH 解析后的固定 argv；Docker 先由 `resolve_docker_image_identity()` 把标签解析为 image ID，再由 `collect_docker_toolchain_identity()` 在断网、只读、降权容器中探测，同一 ID 随后用于真实构建。两者均无 shell、限时、不安装依赖；模型请求和修复判定仍使用原来的 schema 与隔离状态机。
@@ -150,5 +152,6 @@ CLI 负责参数、用户输出和退出码，不应承载核心修复算法。
 - `test_artifacts.py`：patch 确定性和不可覆盖。
 - `test_evaluation_provenance.py`：GitHub 策略 argv、subject 二次核对、在线/离线信任材料和失败不落盘。
 - `test_evaluation_release_workflow.py`：tag 触发、environment、签发/验证权限隔离、action commit pin 和 artifact ID 传递。
+- `test_evaluation_release.py`：Release 下载字节、规范资产名、provenance 身份漂移、不可覆盖回执和 CLI 闭环。
 
 看到一个安全判断时，寻找对应负向测试。若没有测试，后续修改应优先补上。
