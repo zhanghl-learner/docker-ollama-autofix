@@ -51,6 +51,7 @@ flowchart TB
         SIGNATURE[Ed25519 签名验证<br/>evaluation_signature.py]
         PROVENANCE[GitHub OIDC 来源验证<br/>evaluation_provenance.py]
         RELEASE_BINDING[Release 资产字节绑定<br/>evaluation_release.py]
+        RELEASE_INDEX[确定性 Release Index 与签名<br/>evaluation_index.py]
     end
 
     subgraph Intelligence[模型边界]
@@ -91,6 +92,7 @@ flowchart TB
     PUBLICATION --> SIGNATURE
     PUBLICATION --> PROVENANCE
     PROVENANCE --> RELEASE_BINDING
+    RELEASE_BINDING --> RELEASE_INDEX
     GIT --> REPAIR
     REPAIR --> WORKTREE
     WORKTREE --> LOCAL
@@ -458,6 +460,8 @@ repair suite JSON v3 把这些记录聚合为检索质量与成本指标；v4 �
 `evaluation_provenance.py` 是与 Ed25519 平行的平台来源验证层。它先验证 publication 结构和调用者重复输入的原始字节 SHA-256，再以无 shell argv 调用 `gh attestation verify`。策略固定要求 exact repository、signer workflow、source digest/ref、GitHub Actions OIDC issuer、SLSA provenance v1、SHA-256 subject 和非 self-hosted runner；`gh` 成功后仍从 JSON statement 二次核对 subject digest。在线模式通过 GitHub API 获取 bundle；离线模式必须同时提供 bundle 与 out-of-band trusted root。成功回执只保留策略、信任材料摘要、`gh` 版本和输出摘要，不复制证书、predicate、token 或本机路径。普通 CLI 只验证，不签发、不上传，也不把 workflow-controlled predicate 当作独立可信事实。
 
 `evaluation_release.py` 是 Release 上传后的字节绑定层。输入是原 publication、从 GitHub Release 重新下载的资产和最新 provenance verification receipt；它要求资产与 publication 原始字节完全相同，规范文件名由 publication release 唯一推导，并再次绑定 repository、tag/source ref、source digest、signer workflow、OIDC/predicate 策略和 subject SHA。成功只生成不可覆盖、无路径的 release binding receipt，不调用 GitHub API，也没有上传或删除权限。
+
+`evaluation_index.py` 再次认证 publication→provenance→release binding 的摘要和身份链，输出不含路径的确定性 Release Index。索引签名使用独立域 `autofix-evaluation-release-index-v1`，要求签署者重复已审核 index SHA-256；验证端必须从索引和签名之外取得可信 Ed25519 公钥。GitHub workflow 只生成未签索引，私钥不进入 Actions。
 
 专用 `evaluation-publication-provenance.yml` 是唯一签发入口。`attest` job 要求 Git tag、已跟踪 publication、安全固定路径、内部 release 与文件名一致、用户重复摘要与 staged bytes 一致，并由 `evaluation-publication` environment 承担仓库端人工审批；只有该 job 具备 OIDC/attestation 写权限。`verify` job 通过不可猜测的 artifact ID 消费同一文件，只有 read 权限，并把 `github.sha` / `github.ref` 作为 source digest/ref 交给 AutoFix。第三个 `publish-release-asset` job 经独立 environment 批准后只向既有 mutable Draft Release 的空资产名上传，下载后调用 `evaluation_release.py`；它能写 Release 内容但不能签发证明。第三方 Actions固定完整 commit。
 

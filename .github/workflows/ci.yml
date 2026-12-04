@@ -170,3 +170,6 @@ jobs:
           autofix evaluation-verify-signature --help
           autofix evaluation-verify-provenance --help
           autofix evaluation-bind-release --help
+          autofix evaluation-release-index --help
+          autofix evaluation-sign-release-index --help
+          autofix evaluation-verify-release-index --help

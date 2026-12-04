@@ -60,7 +60,9 @@ AutoFix 固定传入以下策略，不能由宽松选项覆盖：
 - `verify` 只有读取权限，通过前一 job 输出的 artifact ID 下载精确文件，安装当前 tag 中的 AutoFix，然后用 `evaluation-verify-provenance` 绑定 repository、workflow、tag commit 和 tag ref。它没有 OIDC 或 attestation 写权限。
 - `publish-release-asset` 需要另一个受保护的 `evaluation-publication-release` Environment，只有 `contents: write` 及读取证明/Actions artifact 的权限。它要求同 tag 的 GitHub Release 已经存在且仍为 mutable draft，并确认规范资产名尚不存在；随后上传、重新下载，再调用 `evaluation-bind-release` 绑定下载字节和刚重新验证的 provenance。它没有 OIDC 或 attestation 写权限。
 
-运行前还要手动创建与 tag 同名的 Draft Release；工作流不会创建或发布 Release。成功运行保留三个 90 天 Actions artifacts：原始 `publication.json`、`provenance-verification.json`，以及包含 `release-provenance.json` / `release-binding.json` 的绑定证据。Attestation 本身由 GitHub 存储。所有外部 Actions 都固定到完整 commit；升级 action 时必须同时更新固定 SHA、版本注释和工作流契约测试。
+运行前还要手动创建与 tag 同名的 Draft Release；工作流不会创建或发布 Release。成功运行保留三个 90 天 Actions artifacts：原始 `publication.json`、`provenance-verification.json`，以及包含 `release-provenance.json`、`release-binding.json` 和待审核 `release-index.json` 的绑定证据。Attestation 本身由 GitHub 存储。所有外部 Actions 都固定到完整 commit；升级 action 时必须同时更新固定 SHA、版本注释和工作流契约测试。
+
+索引审核人应在受控环境计算 `release-index.json` SHA-256，再运行 `evaluation-sign-release-index`；消费者用独立可信公钥运行 `evaluation-verify-release-index`。workflow 不接收私钥。索引签名验证完成后，才能作为下一阶段 draft→published 门禁的输入。
 
 Release asset 固定命名为 `autofix-evaluation-<release>.json`，且上传命令不使用 `--clobber`。如果同名资产存在，流程在上传前停止；并发竞争时 GitHub 上传本身也会失败。工作流在上传前后都复核 Release 仍为 draft，但 GitHub Release API 不提供跨“状态检查→上传→重新下载→本地验证”的事务：若人工在窗口内发布 Release，或上传成功后因网络/API 故障导致验证失败，资产可能已保留，重跑会拒绝覆盖。此时应进行人工事件检查；建议仓库启用 immutable releases，并只在 binding receipt 审核通过后手动发布 draft。GitHub 的 immutable protections 只在 Release 发布后生效，不能替代本流程的 draft 门禁。
 

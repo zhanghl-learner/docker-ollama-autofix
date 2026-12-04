@@ -234,6 +234,8 @@ AutoFix 是一个本地优先、安全约束优先的代码修复工程原型与
 
 第三十四切片实现 Draft Release asset 字节绑定：新增 `evaluation-bind-release`，重新验证下载资产与 publication 完全相同，并把规范资产名、repository、tag/source ref、source commit、signer workflow 和 provenance receipt 摘要写入不可覆盖 JSON v1。workflow 第三 job 没有 OIDC/attestation 写权限，只在独立 Environment 批准后向预先存在的同 tag mutable Draft Release 空槽上传；不使用 `--clobber`，上传后重新下载并绑定，私有 suite/日志/diff 始终不上传。下一阶段可增加签名 release index 和单独审批的 draft→published 转换，明确处理多个资产、撤销公告和长期保留策略。
 
+第三十五切片实现 Release Index v1：`evaluation-release-index` 重新认证 publication、provenance receipt 与 release binding 的完整摘要/身份链，生成确定性、不可覆盖、无本机路径的发布清单；独立索引签名/验证命令使用域分离 Ed25519 声明、重复审核 SHA 和外部可信公钥。GitHub workflow 只生成待审核 index，不接触私钥。下一阶段建立独立 draft→published workflow，要求可信公钥验证签名索引并确认 Release 资产集合完全匹配后才允许发布。
+
 ## 8. 文档维护规则
 
 以后每轮迭代至少检查：

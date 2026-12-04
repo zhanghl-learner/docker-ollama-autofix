@@ -321,6 +321,11 @@ jobs:
             --source-digest "$SOURCE_DIGEST" \
             --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/evaluation-publication-provenance.yml" \
             --output release-binding.json
+          autofix evaluation-release-index \
+            release-input/publication.json \
+            release-provenance.json \
+            release-binding.json \
+            --output release-index.json
 
       - name: Upload immutable release binding receipt
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -329,5 +334,6 @@ jobs:
           path: |
             release-provenance.json
             release-binding.json
+            release-index.json
           if-no-files-found: error
           retention-days: 90

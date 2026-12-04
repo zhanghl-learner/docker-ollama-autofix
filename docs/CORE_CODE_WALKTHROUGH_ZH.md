@@ -153,5 +153,12 @@ CLI 负责参数、用户输出和退出码，不应承载核心修复算法。
 - `test_evaluation_provenance.py`：GitHub 策略 argv、subject 二次核对、在线/离线信任材料和失败不落盘。
 - `test_evaluation_release_workflow.py`：tag 触发、environment、签发/验证权限隔离、action commit pin 和 artifact ID 传递。
 - `test_evaluation_release.py`：Release 下载字节、规范资产名、provenance 身份漂移、不可覆盖回执和 CLI 闭环。
+- `test_evaluation_index.py`：publication、provenance receipt 与 release binding 的摘要链，以及 Release Index 的独立 Ed25519 签名和可信公钥验证。
 
 看到一个安全判断时，寻找对应负向测试。若没有测试，后续修改应优先补上。
+
+## 11. 发布索引：`evaluation_index.py`
+
+`evaluation_index.py` 是发布证据链的汇总边界。它不会只相信三个输入文件中重复出现的字符串，而会重新计算 publication、provenance verification receipt 和 release binding receipt 的 SHA-256，并核对仓库、标签、源码提交、工作流身份与资产名。
+
+校验通过后生成确定性的 `autofix-evaluation-release-index` v1；同一组输入必须产生完全相同的字节。索引可在受控环境中使用 Ed25519 私钥签名，验证端必须显式提供受信公钥并核对预期索引摘要。GitHub Actions 只生成未签名索引，因此 CI 不需要接触长期私钥。

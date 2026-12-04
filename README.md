@@ -14,6 +14,8 @@ The next development phase is **safe real-repository integration and evaluation 
 
 ## Documentation
 
+- [项目整体汇报](docs/PROJECT_REPORT_ZH.md) — project background, capabilities, architecture diagrams, implementation, evidence, demo flow, limitations, and roadmap.
+- [项目记忆](docs/PROJECT_MEMORY_ZH.md) — concise continuation context, completed stages, invariants, validation baseline, and next priority.
 - [中文使用手册](docs/USAGE_ZH.md) — installation, one-time setup, daily workflow, offline deployment, recovery, and troubleshooting.
 - [实现原理与代码架构](docs/ARCHITECTURE_ZH.md) — architecture, repair state machine, model protocol, validation, isolation, audit, rollback, tests, and extension points.
 - [多语言闭环验证报告](docs/MULTILANG_VALIDATION_ZH.md) — real Python, Node.js, Go, C++, and Java repair results plus missing-toolchain gates.
@@ -98,6 +100,7 @@ The model proposes edits but never decides acceptance and never writes directly 
 - `autofix evaluation-sign PUBLICATION --private-key KEY --expected-publication-sha256 SHA --output SIGNATURE` creates non-overwriting, domain-separated Ed25519 evidence; `evaluation-verify-signature` succeeds only with an explicitly supplied trusted public key. A signed label is not treated as an external identity or GitHub provenance.
 - `autofix evaluation-verify-provenance PUBLICATION ...` delegates cryptographic artifact-attestation verification to GitHub CLI while requiring an exact repository, signer workflow, source digest/ref, GitHub OIDC issuer, SLSA v1 predicate, SHA-256 subject, and non-self-hosted runner. AutoFix rechecks the subject digest and can publish a path-free immutable receipt; it never creates or uploads attestations.
 - `autofix evaluation-bind-release PUBLICATION RELEASE_ASSET PROVENANCE_RECEIPT ...` accepts a downloaded GitHub Release asset only when its bytes, canonical asset name, repository, tag ref, source commit, signer workflow, and provenance subject all match, then writes a non-overwriting path-free binding receipt.
+- `evaluation-release-index` reauthenticates publication/provenance/binding into a deterministic manifest; its signing and verification commands add independent Ed25519 authorization without exposing the private key to GitHub Actions.
 - `.github/workflows/evaluation-publication-provenance.yml` is the only attestation issuer: a manually dispatched, tag-bound, environment-gated job receives OIDC/write permissions; a separate read-only job verifies the exact artifact ID; and a third job with no signing authority uploads to an existing empty Draft Release slot, downloads the asset, and binds it to provenance. Repository administrators must configure both release environments.
 - `autofix evaluate-suite [PATH]` recursively discovers evaluation manifests and runs deterministic baselines as one suite; add `--repair --model MODEL` to score isolated model repairs. Human mode shows live context/Ollama/verification progress and every verified diff. Repair suite JSON v6 preserves context quality metrics and adds exact Ollama digest/quantization plus suite-scoped host toolchains or an inspected `sha256:` Docker image ID and container toolchain evidence.
 - `autofix rollback REPORT --project PATH` reverses a recorded repair and first backs up the replaced files.

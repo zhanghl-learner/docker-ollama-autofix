@@ -395,6 +395,9 @@ autofix evaluate-suite examples\complex-validation `
 | `autofix evaluation-verify-signature PUBLICATION SIGNATURE --public-key KEY` | 使用独立可信公钥验证 publication 精确字节和已签元数据 | 否 |
 | `autofix evaluation-verify-provenance PUBLICATION --repo OWNER/REPO ...` | 以精确 GitHub workflow/source/OIDC 策略验证 publication 的 artifact attestation | 否；可选写不可覆盖回执 |
 | `autofix evaluation-bind-release PUBLICATION RELEASE_ASSET RECEIPT ...` | 将重新下载的 GitHub Release 资产字节绑定到已验证 provenance | 只写指定不可覆盖回执 |
+| `autofix evaluation-release-index PUBLICATION PROVENANCE BINDING --output INDEX` | 重新认证发布证据链并生成确定性索引 | 只写不可覆盖索引 |
+| `autofix evaluation-sign-release-index INDEX --private-key KEY ...` | 对复核过的 index SHA-256 创建 Ed25519 授权 | 只写不可覆盖签名 |
+| `autofix evaluation-verify-release-index INDEX SIGNATURE --public-key KEY` | 使用独立可信公钥验证索引字节和身份 | 否 |
 | `autofix benchmark-verify PATH` | 验证评测清单覆盖、来源元数据和源码树摘要 | 否；可选写不可覆盖 JSON 回执 |
 | `autofix evaluation-trend CURRENT --baseline PREVIOUS` | 仅在 mode 和 case contract 完全相同时比较指标 | 否 |
 | `autofix evaluation-trend CURRENT --baseline PREVIOUS --fail-on-regression` | 方向性质量指标退化时返回 1 | 否；适合 CI 门禁 |
@@ -425,6 +428,9 @@ autofix evaluation-sign --help
 autofix evaluation-verify-signature --help
 autofix evaluation-verify-provenance --help
 autofix evaluation-bind-release --help
+autofix evaluation-release-index --help
+autofix evaluation-sign-release-index --help
+autofix evaluation-verify-release-index --help
 autofix benchmark-verify --help
 autofix evaluation-trend --help
 autofix ci-check --help

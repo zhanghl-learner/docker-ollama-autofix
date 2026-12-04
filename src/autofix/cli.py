@@ -73,6 +73,12 @@ from autofix.evaluation_release import (
     EvaluationReleaseError,
     bind_evaluation_release_asset,
 )
+from autofix.evaluation_index import (
+    EvaluationIndexError,
+    create_evaluation_release_index,
+    sign_evaluation_release_index,
+    verify_evaluation_release_index_signature,
+)
 from autofix.evaluation_suite import (
     EvaluationSuiteError,
     EvaluationSuiteProgressEvent,
@@ -2245,6 +2251,61 @@ def evaluation_bind_release_command(
         console.print(f"[red]Evaluation release binding failed: {exc}[/red]")
         raise typer.Exit(code=1) from exc
     console.print(f"[green]Published immutable release binding: {destination}[/green]")
+
+
+@app.command("evaluation-release-index")
+def evaluation_release_index_command(
+    publication: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    provenance: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    binding: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    output: Path = typer.Option(..., "--output", dir_okay=False, resolve_path=True),
+) -> None:
+    """Create a deterministic index for the verified evaluation release chain."""
+    try:
+        destination = create_evaluation_release_index(publication, provenance, binding, output)
+    except (OSError, EvaluationIndexError) as exc:
+        console.print(f"[red]Evaluation release index failed: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"[green]Published immutable release index: {destination}[/green]")
+
+
+@app.command("evaluation-sign-release-index")
+def evaluation_sign_release_index_command(
+    index: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    private_key: Path = typer.Option(..., "--private-key", exists=True, dir_okay=False, resolve_path=True),
+    signer: str = typer.Option(..., "--signer"),
+    expected_sha256: str = typer.Option(..., "--expected-index-sha256"),
+    output: Path = typer.Option(..., "--output", dir_okay=False, resolve_path=True),
+) -> None:
+    """Sign an exact release index with an explicit Ed25519 private key."""
+    try:
+        destination = sign_evaluation_release_index(index, private_key, output, signer=signer, expected_index_sha256=expected_sha256)
+    except (OSError, EvaluationIndexError) as exc:
+        console.print(f"[red]Evaluation release index signing failed: {exc}[/red]")
+        raise typer.Exit(code=2) from exc
+    console.print(f"[green]Published release index signature: {destination}[/green]")
+
+
+@app.command("evaluation-verify-release-index")
+def evaluation_verify_release_index_command(
+    index: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    signature: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    public_key: Path = typer.Option(..., "--public-key", exists=True, dir_okay=False, resolve_path=True),
+    json_output: bool = typer.Option(False, "--json"),
+) -> None:
+    """Verify release index bytes with an independently trusted Ed25519 key."""
+    try:
+        result = verify_evaluation_release_index_signature(index, signature, public_key)
+    except (OSError, EvaluationIndexError) as exc:
+        if json_output:
+            typer.echo(json.dumps({"schema": "autofix-evaluation-release-index-signature-verification-error", "version": 1, "verified": False, "error": str(exc)}, ensure_ascii=False))
+        else:
+            console.print(f"[red]Release index verification failed: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    if json_output:
+        _json(result)
+    else:
+        console.print(f"[green]Release index signature verified: {result['index_sha256']}[/green]")
 
 
 @app.command("evaluation-trend")
