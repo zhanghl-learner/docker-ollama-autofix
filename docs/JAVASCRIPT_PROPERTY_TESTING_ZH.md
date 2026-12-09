@@ -47,7 +47,7 @@ autofix property-js-check .\candidate_property.mjs `
   --run
 ```
 
-执行使用 `node --test --test-isolation=none`，避免测试 runner 再派生子进程。验收顺序与 Python 协议一致：baseline 候选连续两次失败且规范化签名相同；应用 reviewed plan 的 fixed 副本连续两次通过；最后 plan 原验证矩阵全部通过。原项目不会写入候选文件。
+执行使用 `node --test --experimental-test-isolation=none`，避免测试 runner 再派生子进程。仓库固定的 Node 22 仍使用 experimental 参数名；Node 23.6 之后虽重命名为 `--test-isolation`，当前 Node 24 仍兼容旧别名。验收顺序与 Python 协议一致：baseline 候选连续两次失败且规范化签名相同；应用 reviewed plan 的 fixed 副本连续两次通过；最后 plan 原验证矩阵全部通过。原项目不会写入候选文件。
 
 ## 4. 输出与限制
 

@@ -437,7 +437,7 @@ def test_javascript_apply_preview_is_non_mutating(
     assert result.verification is None
     assert result.verification_steps[0].argv[1:3] == (
         "--test",
-        "--test-isolation=none",
+        "--experimental-test-isolation=none",
     )
     assert not (project / target).exists()
 

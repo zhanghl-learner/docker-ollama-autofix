@@ -443,7 +443,7 @@ flowchart TD
 
 Python 与 JavaScript 的语言专用模块负责候选语法、依赖和 evidence 身份；共同的高权限动作集中在 `property_apply.py`。`load_applied_reviewed_plan()` 统一要求当前生产文件逐字匹配审核结果，`ExclusiveProjectFile` 默认回滚且只有显式 retain 才保留，`has_exact_untracked_target()` 统一检查 HEAD/仓库指纹/唯一 untracked 目标，`publish_json_exclusive()` 统一执行 fsync 后的非覆盖原子回执发布。共享层不调用模型、runner 或包管理器，避免新增语言时复制并逐渐分叉安全规则。
 
-`javascript_property.py` 复用同一差分 evidence 和 plan 门禁，但保持独立 schema。静态层要求 `fc`/`test` 分别绑定 fast-check/node:test，并拒绝常见系统、网络、动态执行能力；依赖层只接受 `package.json` 已声明且本地安装的 fast-check，按 requester nested→项目 hoisted 顺序递归解析 dependencies/optionalDependencies，校验包身份、符号链接、文件数和字节上限，再按原相对布局把最小闭包复制到 baseline/fixed 临时项目。JSON v2 为每个复制包保存版本、相对位置、规模和 manifest SHA-256。执行固定使用 Node 内置 test runner 的无子进程隔离模式。差分执行不调用包管理器或模型。
+`javascript_property.py` 复用同一差分 evidence 和 plan 门禁，但保持独立 schema。静态层要求 `fc`/`test` 分别绑定 fast-check/node:test，并拒绝常见系统、网络、动态执行能力；依赖层只接受 `package.json` 已声明且本地安装的 fast-check，按 requester nested→项目 hoisted 顺序递归解析 dependencies/optionalDependencies，校验包身份、符号链接、文件数和字节上限，再按原相对布局把最小闭包复制到 baseline/fixed 临时项目。JSON v2 为每个复制包保存版本、相对位置、规模和 manifest SHA-256。执行固定使用 Node 内置 test runner 的无子进程隔离模式；CI 固定 Node 22，因此 argv 使用该版本支持的 `--experimental-test-isolation=none`，Node 24 仍兼容这一别名。差分执行不调用包管理器或模型。
 
 JavaScript promotion 是独立、无应用权限的消费者：它只接受完整 confirmed v2 report，重新读取候选和当前依赖闭包，验证 plan diff 与全部差分 evidence，然后输出 `/dev/null → b/tests/...mjs` patch。`property-js-apply` 是下一道显式权限门：默认预览；`--apply` 要求干净、已有 HEAD 且生产修复逐字匹配 plan，在 detached worktree 按已记录相对路径复制最小依赖闭包，依次执行新 Node 回归与 plan 原矩阵。验证后先移除 worktree，再复核原仓库 HEAD、指纹、clean、promotion 和依赖证据，最终以独占创建方式写一个测试文件；Git 变更若不是唯一可见的 untracked 目标则立即删除。JSON v1 回执记录 baseline、依赖、固定命令、BuildResult 和回滚状态；流程不调用包管理器、模型、commit 或 push。
 

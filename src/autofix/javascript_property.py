@@ -839,7 +839,12 @@ def apply_javascript_property_promotion(
         raise PropertyCheckError("JavaScript property apply requires node in PATH")
     property_step = BuildStep(
         "Run promoted JavaScript property regression",
-        (str(node), "--test", "--test-isolation=none", data["target_path"]),
+        (
+            str(node),
+            "--test",
+            "--experimental-test-isolation=none",
+            data["target_path"],
+        ),
     )
     steps = (property_step, *plan_steps)
     result = JavaScriptPropertyApplyResult(
@@ -1041,7 +1046,12 @@ def check_javascript_property_candidate(
         raise PropertyCheckError("JavaScript property execution requires node in PATH")
     command = BuildStep(
         "Run isolated fast-check candidate",
-        (str(node), "--test", "--test-isolation=none", candidate.target_path),
+        (
+            str(node),
+            "--test",
+            "--experimental-test-isolation=none",
+            candidate.target_path,
+        ),
     )
     result = JavaScriptPropertyCheckResult(
         project_root,

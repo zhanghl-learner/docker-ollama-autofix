@@ -315,7 +315,8 @@ def test_apply_plan_uses_reviewed_content_without_model(tmp_path: Path) -> None:
     assert "bound to repair plan v3" in result.stdout
     assert "applied and verified successfully" in result.stdout
     assert "Standalone patch:" in result.stdout
-    assert "verified.patch" in result.stdout
+    # Rich may wrap a long temporary path in the middle of the filename.
+    assert "verified.patch" in "".join(result.stdout.split())
     assert patch_output.is_file()
     assert "--- a/calculator.py" in patch_output.read_text(encoding="utf-8")
     assert "return left + right" in source.read_text(encoding="utf-8")
