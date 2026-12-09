@@ -43,6 +43,8 @@
 - 新增 `evaluation-bind-release` 与 release binding JSON schema v1：要求从 GitHub Release 重新下载的资产与 publication 逐字节一致，并绑定规范资产名、tag/source、commit、repository、signer workflow 和 provenance receipt 摘要。
 - provenance workflow 新增独立 Draft Release job：没有签发权限，只向预建同 tag draft 的空资产名上传，拒绝 `--clobber`，重新下载后才生成绑定回执；工作流测试锁定权限和不可覆盖策略。
 - 新增确定性 Release Index 及 Ed25519 索引签名/验证命令，重新绑定 publication、provenance 和 release binding 摘要；workflow 只生成待审核索引，私钥不进入 Actions。
+- 新增 `evaluation-verify-publish-gate` 与严格 JSON schema v1：使用外部可信公钥验证索引签名、审核摘要、仓库/tag/source/workflow 身份、三个规范资产的精确集合和下载字节，再生成不可覆盖门禁回执。
+- 新增独立 `evaluation-publish-release.yml`：受 `evaluation-publication-publish` Environment 审批且仅授予 `contents: write`，发布前二次确认 Draft 状态，发布后确认资产清单未变化并保留前后状态审计证据。
 - 新增严格的 repair suite JSON schema v3；聚合 required-path context recall、Top-5 recall、平均命中排名、累计文件/字符、截断率和 fallback 比例，v1 baseline 与历史 v2 repair schema 保留。
 - 终端和 suite Markdown 展示上下文召回、排名与发送规模，使“上下文未命中”和“模型生成失败”可以分别诊断。
 - 新增可审计的 `SourceContext` / `ContextSelection`：从构建输出直接路径出发，有界遍历 Python（含包重导出和唯一模块后缀的 `src/` 布局）、JavaScript/TypeScript 与 C/C++ 本地依赖，并记录选择原因、测试属性、字符数和截断状态。

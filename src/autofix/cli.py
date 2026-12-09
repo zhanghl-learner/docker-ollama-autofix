@@ -79,6 +79,10 @@ from autofix.evaluation_index import (
     sign_evaluation_release_index,
     verify_evaluation_release_index_signature,
 )
+from autofix.evaluation_publish_gate import (
+    EvaluationPublishGateError,
+    verify_evaluation_release_publish_gate,
+)
 from autofix.evaluation_suite import (
     EvaluationSuiteError,
     EvaluationSuiteProgressEvent,
@@ -2306,6 +2310,43 @@ def evaluation_verify_release_index_command(
         _json(result)
     else:
         console.print(f"[green]Release index signature verified: {result['index_sha256']}[/green]")
+
+
+@app.command("evaluation-verify-publish-gate")
+def evaluation_verify_publish_gate_command(
+    publication: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    index: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    signature: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    release_metadata: Path = typer.Argument(..., exists=True, dir_okay=False, resolve_path=True),
+    public_key: Path = typer.Option(..., "--public-key", exists=True, dir_okay=False, resolve_path=True),
+    repository: str = typer.Option(..., "--repo"),
+    tag: str = typer.Option(..., "--tag"),
+    source_digest: str = typer.Option(..., "--source-digest"),
+    signer_workflow: str = typer.Option(..., "--signer-workflow"),
+    expected_index_sha256: str = typer.Option(..., "--expected-index-sha256"),
+    expected_authorizer: str = typer.Option(..., "--expected-authorizer"),
+    output: Path = typer.Option(..., "--output", dir_okay=False, resolve_path=True),
+) -> None:
+    """Verify the exact signed Draft Release asset set before publication."""
+    try:
+        destination = verify_evaluation_release_publish_gate(
+            publication,
+            index,
+            signature,
+            release_metadata,
+            public_key,
+            output,
+            repository=repository,
+            tag=tag,
+            expected_source_digest=source_digest,
+            expected_signer_workflow=signer_workflow,
+            expected_index_sha256=expected_index_sha256,
+            expected_authorizer=expected_authorizer,
+        )
+    except (OSError, EvaluationPublishGateError) as exc:
+        console.print(f"[red]Evaluation release publish gate failed: {exc}[/red]")
+        raise typer.Exit(code=1) from exc
+    console.print(f"[green]Draft Release publish gate verified: {destination}[/green]")
 
 
 @app.command("evaluation-trend")

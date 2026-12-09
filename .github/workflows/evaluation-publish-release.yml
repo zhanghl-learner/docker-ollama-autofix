@@ -1,0 +1,161 @@
+name: Publish verified evaluation release
+
+on:
+  workflow_dispatch:
+    inputs:
+      evaluation_release:
+        description: Logical evaluation release used in the three canonical asset names
+        required: true
+        type: string
+      expected_index_sha256:
+        description: Independently reviewed SHA-256 of the downloaded release index
+        required: true
+        type: string
+      expected_authorizer:
+        description: Exact signer label authorized by the trusted Ed25519 key
+        required: true
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: evaluation-publish-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    name: Verify signed assets and publish draft
+    runs-on: ubuntu-latest
+    environment: evaluation-publication-publish
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out selected release tag
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install AutoFix release gate
+        run: python -m pip install .
+
+      - name: Validate tag dispatch and trusted inputs
+        shell: bash
+        env:
+          EVALUATION_RELEASE: ${{ inputs.evaluation_release }}
+          EXPECTED_INDEX_SHA256: ${{ inputs.expected_index_sha256 }}
+          EXPECTED_AUTHORIZER: ${{ inputs.expected_authorizer }}
+          TRUSTED_PUBLIC_KEY_PEM: ${{ vars.EVALUATION_RELEASE_INDEX_PUBLIC_KEY_PEM }}
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import os
+          import re
+
+          if not os.environ["GITHUB_REF"].startswith("refs/tags/"):
+              raise SystemExit("This workflow must be dispatched from a Git tag")
+          if re.fullmatch(r"[A-Za-z0-9][A-Za-z0-9._-]{0,127}", os.environ["EVALUATION_RELEASE"]) is None:
+              raise SystemExit("evaluation_release is unsafe")
+          if re.fullmatch(r"[0-9a-fA-F]{64}", os.environ["EXPECTED_INDEX_SHA256"]) is None:
+              raise SystemExit("expected_index_sha256 must contain 64 hexadecimal digits")
+          authorizer = os.environ["EXPECTED_AUTHORIZER"].strip()
+          if not authorizer or len(authorizer) > 200:
+              raise SystemExit("expected_authorizer must contain 1 to 200 characters")
+          if "BEGIN PUBLIC KEY" not in os.environ["TRUSTED_PUBLIC_KEY_PEM"]:
+              raise SystemExit("The protected environment must define EVALUATION_RELEASE_INDEX_PUBLIC_KEY_PEM")
+          PY
+          printf '%s\n' "$TRUSTED_PUBLIC_KEY_PEM" > trusted-release-index-key.pem
+
+      - name: Download exact Draft Release assets
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVALUATION_RELEASE: ${{ inputs.evaluation_release }}
+        run: |
+          set -euo pipefail
+          PUBLICATION_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.json"
+          INDEX_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.index.json"
+          SIGNATURE_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.index.sig.json"
+          mkdir release-assets
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$PUBLICATION_ASSET" --dir release-assets
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$INDEX_ASSET" --dir release-assets
+          gh release download "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --pattern "$SIGNATURE_ASSET" --dir release-assets
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isImmutable,assets > release-state-before.json
+
+      - name: Verify signed publication set
+        shell: bash
+        env:
+          EVALUATION_RELEASE: ${{ inputs.evaluation_release }}
+          EXPECTED_INDEX_SHA256: ${{ inputs.expected_index_sha256 }}
+          EXPECTED_AUTHORIZER: ${{ inputs.expected_authorizer }}
+        run: |
+          set -euo pipefail
+          PUBLICATION_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.json"
+          INDEX_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.index.json"
+          SIGNATURE_ASSET="autofix-evaluation-${EVALUATION_RELEASE}.index.sig.json"
+          autofix evaluation-verify-publish-gate \
+            "release-assets/$PUBLICATION_ASSET" \
+            "release-assets/$INDEX_ASSET" \
+            "release-assets/$SIGNATURE_ASSET" \
+            release-state-before.json \
+            --public-key trusted-release-index-key.pem \
+            --repo "$GITHUB_REPOSITORY" \
+            --tag "$GITHUB_REF_NAME" \
+            --source-digest "$GITHUB_SHA" \
+            --signer-workflow "$GITHUB_REPOSITORY/.github/workflows/evaluation-publication-provenance.yml" \
+            --expected-index-sha256 "$EXPECTED_INDEX_SHA256" \
+            --expected-authorizer "$EXPECTED_AUTHORIZER" \
+            --output publish-gate.json
+
+      - name: Publish the verified Draft Release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          if [[ "$(gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --json isDraft --jq .isDraft)" != "true" ]]; then
+            echo "Release left draft state after verification; refusing publication" >&2
+            exit 1
+          fi
+          gh release edit "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --draft=false --latest=false
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" \
+            --json tagName,isDraft,isImmutable,assets > release-state-after.json
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          before = json.loads(Path("release-state-before.json").read_text(encoding="utf-8"))
+          after = json.loads(Path("release-state-after.json").read_text(encoding="utf-8"))
+          if after.get("tagName") != os.environ["GITHUB_REF_NAME"] or after.get("isDraft") is not False:
+              raise SystemExit("GitHub Release publication state was not confirmed")
+          def inventory(value):
+              assets = value.get("assets")
+              if not isinstance(assets, list):
+                  raise SystemExit("GitHub Release asset response is invalid")
+              return sorted((item.get("name"), item.get("size")) for item in assets if isinstance(item, dict))
+          if inventory(before) != inventory(after):
+              raise SystemExit("Release asset inventory changed during publication")
+          PY
+
+      - name: Upload publish gate audit evidence
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: evaluation-publish-gate-${{ github.run_id }}
+          path: |
+            publish-gate.json
+            release-state-before.json
+            release-state-after.json
+          if-no-files-found: error
+          retention-days: 90

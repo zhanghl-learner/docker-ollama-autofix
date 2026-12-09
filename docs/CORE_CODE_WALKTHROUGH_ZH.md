@@ -41,7 +41,9 @@ cli.py
 
 `evaluation_release.py` 不信任“上传命令退出 0”这一单点。它消费从 Release 重新下载的文件，并将其与 publication 做逐字节比较，再把 provenance receipt 的 repository/workflow/source/tag/subject 重新绑定到规范资产名。它不调用 `gh`，因此单元测试能覆盖所有拒绝条件；GitHub API 交互留在权限可见的 workflow job。
 
-`.github/workflows/evaluation-publication-provenance.yml` 把签发权限限制在 tag-bound `attest` job；read-only `verify` job 只通过前一 job 的 artifact ID 取文件，并调用上述模块。`test_evaluation_release_workflow.py` 不是替代 GitHub 端密码学集成，而是锁定触发方式、job 权限分离、完整 action commit pin 和 AutoFix 的全部策略参数，避免后续 YAML 维护静默放宽信任边界。
+`evaluation_publish_gate.py` 在任何 Release 写操作前，使用独立受信公钥验证 index signature，并把 publication/index/signature 的文件名、字节、大小和 GitHub asset inventory 与 repository/tag/source/workflow 策略一起复核。它只产出不可覆盖回执，不自行调用 GitHub API。
+
+`.github/workflows/evaluation-publication-provenance.yml` 把签发权限限制在 tag-bound `attest` job；read-only `verify` job 只通过前一 job 的 artifact ID 取文件，并调用上述模块。独立 `evaluation-publish-release.yml` 只有 Release 内容写权限，且在发布前后检查状态和资产集合。workflow 契约测试不是替代 GitHub 端密码学集成，而是锁定触发方式、job 权限分离、完整 action commit pin 和 AutoFix 的全部策略参数，避免后续 YAML 维护静默放宽信任边界。
 
 `OllamaClient.model_identity()` 从本机 `/api/tags` 精确解析已选模型，要求 64 位内容 digest，并保留 GGUF 格式、family、parameter size 与 quantization level。`evaluate_suite()` 把这些字段和 Python/系统/架构身份写入 repair suite v6，并按有效用例语言采集 Node、Go、Rust、Java 或 C/C++ 工具链。local 使用 PATH 解析后的固定 argv；Docker 先由 `resolve_docker_image_identity()` 把标签解析为 image ID，再由 `collect_docker_toolchain_identity()` 在断网、只读、降权容器中探测，同一 ID 随后用于真实构建。两者均无 shell、限时、不安装依赖；模型请求和修复判定仍使用原来的 schema 与隔离状态机。
 
@@ -154,6 +156,8 @@ CLI 负责参数、用户输出和退出码，不应承载核心修复算法。
 - `test_evaluation_release_workflow.py`：tag 触发、environment、签发/验证权限隔离、action commit pin 和 artifact ID 传递。
 - `test_evaluation_release.py`：Release 下载字节、规范资产名、provenance 身份漂移、不可覆盖回执和 CLI 闭环。
 - `test_evaluation_index.py`：publication、provenance receipt 与 release binding 的摘要链，以及 Release Index 的独立 Ed25519 签名和可信公钥验证。
+- `test_evaluation_publish_gate.py`：可信策略、精确三资产集合、Draft 状态、签名授权和字节漂移拒绝。
+- `test_evaluation_publish_workflow.py`：独立发布 job 的 tag 限制、Environment、最小权限、action pin 和发布前后清单复核。
 
 看到一个安全判断时，寻找对应负向测试。若没有测试，后续修改应优先补上。
 
@@ -162,3 +166,9 @@ CLI 负责参数、用户输出和退出码，不应承载核心修复算法。
 `evaluation_index.py` 是发布证据链的汇总边界。它不会只相信三个输入文件中重复出现的字符串，而会重新计算 publication、provenance verification receipt 和 release binding receipt 的 SHA-256，并核对仓库、标签、源码提交、工作流身份与资产名。
 
 校验通过后生成确定性的 `autofix-evaluation-release-index` v1；同一组输入必须产生完全相同的字节。索引可在受控环境中使用 Ed25519 私钥签名，验证端必须显式提供受信公钥并核对预期索引摘要。GitHub Actions 只生成未签名索引，因此 CI 不需要接触长期私钥。
+
+## 12. 发布门禁：`evaluation_publish_gate.py`
+
+该模块把“签名有效”提升为“这一个 Draft Release 可以发布”的组合判断。输入除三个下载资产外，还包含 GitHub API 导出的 `tagName/isDraft/isImmutable/assets`、外部公钥、人工复核 index SHA、期望 authorizer 和完整来源身份。任何额外资产、文件名或大小不一致、publication 字节漂移、source/workflow 漂移、非 mutable draft 都会在权限写操作之前停止。
+
+成功时输出 `autofix-evaluation-release-publish-gate` v1，固定记录三项资产摘要和授权公钥指纹，但不保存路径或 token。`evaluation-publish-release.yml` 消费这一门禁，仅执行 draft→published 状态转换；它不创建 Release、不覆盖资产、不持有 OIDC/attestation 权限，并把门禁回执及发布前后 API 状态作为审计 artifact。

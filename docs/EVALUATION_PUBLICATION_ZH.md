@@ -78,3 +78,5 @@ publication 是“结构校验 + 内容摘要 + 人工声明”，不是数字�
 需要对 publication 精确字节和审核声明增加公钥认证时，使用[评测发布的 Ed25519 签名与验证](EVALUATION_SIGNATURE_ZH.md)。需要证明 GitHub Actions 构建来源、并把重新下载的 Draft Release asset 绑定到相同字节时，使用独立的[GitHub Artifact Attestation 来源验证](EVALUATION_PROVENANCE_ZH.md)。两者信任根不同：本地公钥授权不能证明工作流身份，GitHub OIDC provenance 也不能证明人工审核质量。
 
 完成来源验证和 Release asset 绑定后，可使用 `evaluation-release-index` 把 publication、provenance verification receipt 与 release binding receipt 汇总为确定性索引。索引私钥不进入 GitHub Actions：在受控签名环境运行 `evaluation-sign-release-index`，消费方再用显式受信公钥运行 `evaluation-verify-release-index`。完整命令与产物关系见[评测来源验证说明](EVALUATION_PROVENANCE_ZH.md)。
+
+要把已审核 Draft Release 转为 Published Release，使用独立的 `evaluation-verify-publish-gate` 和 `evaluation-publish-release.yml`。门禁要求人工从独立渠道提供 index SHA-256、authorizer 标签和受信 Ed25519 公钥，且 Release 中只能存在 publication、index、index signature 三个规范资产；发布 job 仅有 `contents: write`，不会创建、覆盖或重新上传资产。具体仓库配置和操作顺序见[评测来源验证说明](EVALUATION_PROVENANCE_ZH.md)。

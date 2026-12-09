@@ -52,6 +52,7 @@ flowchart TB
         PROVENANCE[GitHub OIDC 来源验证<br/>evaluation_provenance.py]
         RELEASE_BINDING[Release 资产字节绑定<br/>evaluation_release.py]
         RELEASE_INDEX[确定性 Release Index 与签名<br/>evaluation_index.py]
+        PUBLISH_GATE[Draft 发布门禁<br/>evaluation_publish_gate.py]
     end
 
     subgraph Intelligence[模型边界]
@@ -93,6 +94,7 @@ flowchart TB
     PUBLICATION --> PROVENANCE
     PROVENANCE --> RELEASE_BINDING
     RELEASE_BINDING --> RELEASE_INDEX
+    RELEASE_INDEX --> PUBLISH_GATE
     GIT --> REPAIR
     REPAIR --> WORKTREE
     WORKTREE --> LOCAL
@@ -463,7 +465,9 @@ repair suite JSON v3 把这些记录聚合为检索质量与成本指标；v4 �
 
 `evaluation_index.py` 再次认证 publication→provenance→release binding 的摘要和身份链，输出不含路径的确定性 Release Index。索引签名使用独立域 `autofix-evaluation-release-index-v1`，要求签署者重复已审核 index SHA-256；验证端必须从索引和签名之外取得可信 Ed25519 公钥。GitHub workflow 只生成未签索引，私钥不进入 Actions。
 
-专用 `evaluation-publication-provenance.yml` 是唯一签发入口。`attest` job 要求 Git tag、已跟踪 publication、安全固定路径、内部 release 与文件名一致、用户重复摘要与 staged bytes 一致，并由 `evaluation-publication` environment 承担仓库端人工审批；只有该 job 具备 OIDC/attestation 写权限。`verify` job 通过不可猜测的 artifact ID 消费同一文件，只有 read 权限，并把 `github.sha` / `github.ref` 作为 source digest/ref 交给 AutoFix。第三个 `publish-release-asset` job 经独立 environment 批准后只向既有 mutable Draft Release 的空资产名上传，下载后调用 `evaluation_release.py`；它能写 Release 内容但不能签发证明。第三方 Actions固定完整 commit。
+`evaluation_publish_gate.py` 是从审核证据到发布权限的最终确定性边界。它不调用 GitHub API，而是消费三个已下载规范资产、GitHub Release 元数据、外部可信公钥以及 out-of-band index 摘要，拒绝额外/缺失资产、大小或字节漂移、错误 repository/tag/source/workflow、非 draft/immutable 状态和 signer 漂移。成功回执不含本机路径。
+
+专用 `evaluation-publication-provenance.yml` 是唯一签发入口。`attest` job 要求 Git tag、已跟踪 publication、安全固定路径、内部 release 与文件名一致、用户重复摘要与 staged bytes 一致，并由 `evaluation-publication` environment 承担仓库端人工审批；只有该 job 具备 OIDC/attestation 写权限。`verify` job 通过不可猜测的 artifact ID 消费同一文件，只有 read 权限，并把 `github.sha` / `github.ref` 作为 source digest/ref 交给 AutoFix。第三个 `publish-release-asset` job 经独立 environment 批准后只向既有 mutable Draft Release 的空资产名上传，下载后调用 `evaluation_release.py`；它能写 Release 内容但不能签发证明。独立 `evaluation-publish-release.yml` 由第三个 environment 审批，仅有 `contents: write`，验证签名索引和精确三资产集合后把 draft 改为 published，并确认发布前后资产清单不变。第三方 Actions 固定完整 commit。
 
 上下文收集入口会先将项目根路径规范化，再处理目录遍历结果和构建输出中的文件路径。这用于统一 Windows 8.3 短路径（例如 `RUNNER~1`）与长路径所指向的同一目录；随后仍以解析后的候选路径执行根目录包含检查，因此路径别名兼容不会放宽项目边界或允许读取项目外文件。
 
@@ -935,7 +939,7 @@ autofix run . --docker
 - Git worktree 只包含 HEAD 已跟踪内容，不携带被忽略的依赖/生成状态；非 Git 临时副本还会排除缓存、构建目录、依赖目录和符号链接；
 - rollback 依赖当前内容精确匹配已应用 diff；
 - Windows 离线 bootstrap 当前锁定 Python 3.11 wheelhouse。
-- GitHub provenance 当前只支持 GitHub.com、SLSA v1 和 publication 文件；专用 tag workflow 能签发、验证并绑定既有 Draft Release asset，但不会创建/发布 Release，也不支持 GHES、自定义 issuer 或 OCI 验证入口。
+- GitHub provenance 当前只支持 GitHub.com、SLSA v1 和 publication 文件；专用 tag workflow 能签发、验证、绑定既有 Draft Release asset，独立发布 workflow 能在精确门禁后转为 published，但不会创建 Release，也不支持 GHES、自定义 issuer 或 OCI 验证入口。
 
 下一阶段定义为“真实仓库安全接入与规模化评测”。优先级按风险依赖排序，而不是按功能数量排序：
 

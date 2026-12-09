@@ -103,7 +103,7 @@ def test_release_asset_is_draft_only_non_overwriting_and_download_verified() -> 
         '"release-download/$ASSET_NAME"',
         "--output release-binding.json",
         "autofix evaluation-release-index",
-        "--output release-index.json",
+        '--output "autofix-evaluation-${RELEASE_NAME}.index.json"',
     )
     for fragment in required_fragments:
         assert fragment in text

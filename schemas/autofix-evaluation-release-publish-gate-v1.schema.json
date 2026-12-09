@@ -1,0 +1,66 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "AutoFix Evaluation Release Publish Gate v1",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema", "version", "verified", "provider", "repository", "tag",
+    "source_ref", "source_digest", "signer_workflow", "evaluation_release",
+    "release_state", "assets", "authorization"
+  ],
+  "properties": {
+    "schema": {"const": "autofix-evaluation-release-publish-gate"},
+    "version": {"const": 1},
+    "verified": {"const": true},
+    "provider": {"const": "github"},
+    "repository": {"type": "string", "pattern": "^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$"},
+    "tag": {"$ref": "#/$defs/safe_name"},
+    "source_ref": {"type": "string", "pattern": "^refs/tags/[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"},
+    "source_digest": {"type": "string", "pattern": "^(?:[0-9a-f]{40}|[0-9a-f]{64})$"},
+    "signer_workflow": {"type": "string", "pattern": "^[^/]+/[^/]+/\\.github/workflows/[^/]+\\.ya?ml$"},
+    "evaluation_release": {"$ref": "#/$defs/safe_name"},
+    "release_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_draft", "is_immutable", "asset_names"],
+      "properties": {
+        "is_draft": {"const": true},
+        "is_immutable": {"const": false},
+        "asset_names": {
+          "type": "array", "minItems": 3, "maxItems": 3, "uniqueItems": true,
+          "items": {"type": "string"}
+        }
+      }
+    },
+    "assets": {
+      "type": "array", "minItems": 3, "maxItems": 3,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["role", "name", "sha256", "size"],
+        "properties": {
+          "role": {"enum": ["publication", "index", "signature"]},
+          "name": {"type": "string"},
+          "sha256": {"$ref": "#/$defs/sha256"},
+          "size": {"type": "integer", "minimum": 1}
+        }
+      }
+    },
+    "authorization": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["algorithm", "public_key_sha256", "signer", "signed_at", "index_sha256"],
+      "properties": {
+        "algorithm": {"const": "ed25519"},
+        "public_key_sha256": {"$ref": "#/$defs/sha256"},
+        "signer": {"type": "string", "minLength": 1, "maxLength": 200},
+        "signed_at": {"type": "string", "format": "date-time"},
+        "index_sha256": {"$ref": "#/$defs/sha256"}
+      }
+    }
+  },
+  "$defs": {
+    "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "safe_name": {"type": "string", "pattern": "^[A-Za-z0-9][A-Za-z0-9._-]{0,127}$"}
+  }
+}

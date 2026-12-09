@@ -73,6 +73,7 @@ AutoFix 将这些问题拆解成检测、诊断、上下文、生成、静态校
 | 评测 | 单用例、聚合 suite、冻结 benchmark、趋势回归门禁 |
 | 发布证据 | publication、Ed25519、GitHub OIDC attestation、Release asset binding |
 | 发布索引 | 确定性 Release Index、独立 Ed25519 签名与可信公钥验证 |
+| 发布门禁 | 精确三资产集合、外部可信摘要/公钥、独立审批与最小 Release 写权限 |
 | 自动化 | 稳定 CI JSON/退出码、Windows/Linux 测试、Docker 集成 job |
 
 ## 5. 总体架构
@@ -301,6 +302,8 @@ flowchart LR
     DOWNLOAD --> BIND[Release Binding Receipt]
     BIND --> INDEX[Deterministic Release Index]
     INDEX --> INDEXSIG[Ed25519 Index Signature]
+    INDEXSIG --> GATE[Exact Asset Publish Gate]
+    GATE --> PUBLISHED[Published Release]
 
     KEY[独立可信公钥] --> SIGN
     ROOT[GitHub Sigstore Trust Root] --> VERIFY
@@ -318,6 +321,7 @@ flowchart LR
 - `verify` job 只有读取权限；
 - `publish-release-asset` job 可以写既有 Draft Release，但不能签发 attestation；
 - Release 资产不允许 `--clobber`，上传后必须重新下载并逐字节绑定。
+- `publish` job 由独立 Environment 审批且只有 `contents: write`；它验证可信索引和精确资产集合后只改变 draft 状态，并确认资产清单未变化。
 
 ## 10. 安全设计与不变量
 
@@ -381,14 +385,14 @@ src/autofix/
 
 | 指标 | 数值 |
 | --- | ---: |
-| 核心 Python 模块 | 38 |
-| 核心源码行数 | 约 15,000 |
-| 测试文件 | 33 |
-| 测试代码行数 | 约 9,000 |
-| pytest 测试收集 | 376 |
-| 最近本机结果 | 375 passed，1 skipped |
-| JSON Schema | 27 |
-| GitHub Actions 工作流 | 2 |
+| Python 模块 | 40 |
+| 核心源码行数 | 约 14,000 |
+| 测试文件 | 35 |
+| 测试代码行数 | 约 7,700 |
+| pytest 测试收集 | 387 |
+| 最近本机结果 | 386 passed，1 skipped |
+| JSON Schema | 28 |
+| GitHub Actions 工作流 | 3 |
 | 冻结复杂评测用例 | 4 |
 
 唯一常规 skip 是需要显式开启并连接 Docker daemon 的真实 Docker 集成测试；CI 中存在独立 Docker job 构建受限镜像并运行该契约。
@@ -484,16 +488,16 @@ src/autofix/
 - 真实上游冻结用例数量仍少，需要扩展 Rust、Java 和 C++；
 - Docker 限制降低风险，但不能替代针对恶意构建脚本的虚拟机级沙箱；
 - GitHub 发布流程要求人工配置 Environments、tag 和 Draft Release；
+- 正式使用前仍需在真实仓库演练受保护 Environment、公钥变量、GitHub Release API 和人工审核交接；本机 workflow 契约测试不能替代现场验收；
 - 没有测试契约的业务语义错误仍需要人工定义 expected behavior。
 
 ## 16. 后续迭代方向
 
 ### 近期
 
-- 为 Release 增加包含多资产摘要的签名 index；
-- 将 Draft Release 发布动作独立成人工审批步骤；
 - 增加 Rust、Java、C++ 的真实上游冻结用例；
 - 发布经人工审核的真实模型版本化 baseline；
+- 对真实 GitHub 发布链执行一次带审计证据的端到端演练，并记录密钥轮换与撤销流程；
 - 扩展静态分析器和环境诊断模式。
 
 ### 中期

@@ -236,6 +236,8 @@ AutoFix 是一个本地优先、安全约束优先的代码修复工程原型与
 
 第三十五切片实现 Release Index v1：`evaluation-release-index` 重新认证 publication、provenance receipt 与 release binding 的完整摘要/身份链，生成确定性、不可覆盖、无本机路径的发布清单；独立索引签名/验证命令使用域分离 Ed25519 声明、重复审核 SHA 和外部可信公钥。GitHub workflow 只生成待审核 index，不接触私钥。下一阶段建立独立 draft→published workflow，要求可信公钥验证签名索引并确认 Release 资产集合完全匹配后才允许发布。
 
+第三十六切片实现独立 Draft→Published 门禁：`evaluation-verify-publish-gate` 从外部可信公钥和人工复核的 index SHA 出发，重新验证 publication/index/signature 三个规范文件、repository/tag/source/workflow 身份、Ed25519 authorizer、下载字节和 Draft Release 精确资产集合。`evaluation-publish-release.yml` 只能从 tag 手动调度，受第三个 Environment 审批且仅有 `contents: write`；发布前复核 draft，发布后确认资产清单不变并保存前后状态。下一阶段扩展 Rust/Java/C++ 的固定 commit 上游用例，并建立经真实模型运行和人工审核的版本化 baseline。
+
 ## 8. 文档维护规则
 
 以后每轮迭代至少检查：

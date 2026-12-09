@@ -173,3 +173,4 @@ jobs:
           autofix evaluation-release-index --help
           autofix evaluation-sign-release-index --help
           autofix evaluation-verify-release-index --help
+          autofix evaluation-verify-publish-gate --help

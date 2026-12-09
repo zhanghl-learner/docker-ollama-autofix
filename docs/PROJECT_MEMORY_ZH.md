@@ -1,6 +1,6 @@
 # AutoFix 项目记忆
 
-> 更新日期：2026-12-04。本文是后续迭代的短上下文；完整说明见 `PROJECT_REPORT_ZH.md` 和 `ARCHITECTURE_ZH.md`。
+> 更新日期：2026-12-09。本文是后续迭代的短上下文；完整说明见 `PROJECT_REPORT_ZH.md` 和 `ARCHITECTURE_ZH.md`。
 
 ## 当前定位
 
@@ -17,7 +17,8 @@ AutoFix 是 local-first、safety-first 的自动构建诊断、代码修复与�
 7. Python/Hypothesis 与 JavaScript/fast-check 差分属性测试；
 8. 冻结四用例 benchmark、suite v6、模型/工具链/Docker image 身份和趋势门禁；
 9. publication v2、Ed25519、GitHub OIDC provenance、Draft Release byte binding；
-10. Release Index v1：汇总 publication/provenance/binding，并支持独立 Ed25519 签名验证。
+10. Release Index v1：汇总 publication/provenance/binding，并支持独立 Ed25519 签名验证；
+11. 独立 Draft→Published 门禁：可信公钥、精确三资产集合、最小 Release 写权限和发布前后审计。
 
 ## 不可破坏的安全不变量
 
@@ -30,13 +31,14 @@ AutoFix 是 local-first、safety-first 的自动构建诊断、代码修复与�
 - 私钥授权、GitHub OIDC 和普通 SHA 是不同信任域；
 - 签发、验证、Release 上传使用不同权限 job；
 - release asset 不使用 `--clobber`，上传后必须重新下载绑定。
+- Draft 发布必须通过独立可信公钥和 out-of-band index 摘要复核；发布 job 不获得 OIDC/attestation 权限，也不替换资产。
 
 ## 当前验证基线
 
 - Python 3.11+；包版本 0.19.0；
 - Windows/Linux CI，独立 Docker integration job；
-- 38 个核心 Python 模块，约 1.5 万行源码；
-- 27 个 schema，376 项测试；最近本机结果为 375 passed、1 skipped；
+- 40 个 Python 模块，约 1.4 万行源码；
+- 28 个 schema，387 项测试；最近本机结果为 386 passed、1 skipped；
 - 冻结 fixture：Python synthetic、JavaScript synthetic、more-itertools/MIT、Go/BSD-3-Clause。
 
 ## 最近阶段
@@ -45,11 +47,12 @@ AutoFix 是 local-first、safety-first 的自动构建诊断、代码修复与�
 - Stage 32：GitHub attestation 验证；
 - Stage 33：tag-bound、权限隔离 provenance workflow；
 - Stage 34：Draft Release 资产下载回验与 binding；
-- Stage 35：确定性 Release Index 和 Index Ed25519 授权（本轮）。
+- Stage 35：确定性 Release Index 和 Index Ed25519 授权；
+- Stage 36：可信签名索引与精确 Release 资产集合驱动的独立发布门禁（本轮）。
 
 ## 下一优先级
 
-建立独立的 draft→published 门禁：必须下载 publication、index、index signature，使用可信公钥验证 index，并复核 Release 当前资产集合与 index 完全一致；发布 job 只获得 `contents: write`，不能获得 OIDC/attestation 写权限。随后再扩展 Rust/Java/C++ 上游冻结用例和真实模型版本化 baseline。
+扩展 Rust/Java/C++ 上游冻结用例，并用固定模型 digest、runner 身份和人工审核结果发布真实模型版本化 baseline。真实 GitHub 发布门禁仍需在仓库端配置受保护 Environment、公钥变量并完成一次现场演练；本机测试不能替代 GitHub 权限与 API 集成验收。
 
 ## 工作习惯
 
