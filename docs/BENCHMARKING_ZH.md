@@ -23,7 +23,7 @@ cases:
 
 当前套件包含两个 synthetic 用例和三个 upstream 用例：`more-itertools` v11.2.1 / MIT 固定到 `4aeb4338ae1407d8da9723e86da99efeb446f719`；Go 1.21.2 标准库 `strings.CutPrefix` / BSD-3-Clause 固定到 `26b5783b72376acd0386f78295e678b9a6bff30e`；Rust `strsim` 0.11.1 Hamming / MIT 固定到 crate VCS commit `76c5a900e6e12cfc605eee5ab6e36300384c8682`。每个目录均保留原 `LICENSE`，并在 `UPSTREAM.md` 记录原文件/函数、最小裁剪、适配和故障注入。Rust 用例没有第三方依赖，并以 `cargo test --locked --offline` 验证 Unicode 多字节边界；验证阶段不克隆仓库或联网。
 
-树摘要按排序后的项目相对路径、文件长度和原始 bytes 计算，排除 `.git`、`.autofix`、依赖、缓存和构建目录。符号链接、超过 10,000 个文件或 64 MiB 的用例会直接拒绝。源码、测试或 `autofix-eval.yml` 任一字节变化都会造成 drift，必须经过审核后显式更新 revision 和摘要。
+树摘要按排序后的项目相对路径、文件长度和原始 bytes 计算，排除 `.git`、`.autofix`、依赖、缓存和构建目录。符号链接、超过 10,000 个文件或 64 MiB 的用例会直接拒绝。源码、测试或 `autofix-eval.yml` 任一字节变化都会造成 drift，必须经过审核后显式更新 revision 和摘要。所有 hash-bound fixture 必须通过 `.gitattributes` 固定 LF，避免 Windows checkout 把换行转换误报为源码漂移。
 
 验证命令：
 

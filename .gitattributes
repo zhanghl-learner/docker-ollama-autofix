@@ -1,3 +1,5 @@
 # Keep the hash-bound property fixture byte-identical across Windows and Linux.
 examples/property-testing/python-absolute/project/calculator.py text eol=lf
 examples/property-testing/python-absolute/repair-plan.json text eol=lf
+# Frozen tree digests must be identical on Windows and Linux runners.
+examples/complex-validation/rust-strsim-hamming/** text eol=lf

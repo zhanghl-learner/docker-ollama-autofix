@@ -60,6 +60,9 @@ jobs:
           --output "${{ runner.temp }}/autofix-benchmark-verification.json"
           --json
 
+      - name: Validate pinned upstream Rust evaluation baseline
+        run: autofix evaluate examples/complex-validation/rust-strsim-hamming --no-save
+
       - name: Compile source and tests
         run: python -m compileall -q src tests
 
@@ -104,9 +107,6 @@ jobs:
 
       - name: Validate pinned upstream Python evaluation baseline
         run: autofix evaluate examples/complex-validation/python-more-itertools-take --no-save
-
-      - name: Validate pinned upstream Rust evaluation baseline
-        run: autofix evaluate examples/complex-validation/rust-strsim-hamming --no-save
 
       - name: Validate Node evaluation baseline
         run: autofix evaluate examples/complex-validation/node-checkout-service --no-save

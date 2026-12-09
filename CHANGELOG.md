@@ -30,6 +30,7 @@
 - repair suite 升级为 JSON v4：记录 Ollama 模型内容 digest、格式、模型族、参数规模、量化级别，以及 Python/操作系统/机器架构运行身份；历史 v1-v3 schema 保留。
 - 冻结基准新增 Go 1.21.2 标准库 `strings.CutPrefix` 上游用例，绑定完整 commit、BSD-3-Clause 许可证、六项行为表和明确故障注入；CI 固定 Go 版本并离线复现。
 - 冻结基准新增 Rust `strsim` 0.11.1 Hamming 上游用例，绑定 crate VCS commit `76c5a900e6e12cfc605eee5ab6e36300384c8682`、MIT 许可证和 Unicode 多字节契约；CI 固定 Rust 1.85.0 并以 `cargo test --locked --offline` 复现单一字节/字符迭代故障。
+- Rust fixture 通过 `.gitattributes` 固定 LF，保证 Windows/Linux 的树摘要一致；其 baseline 位于通用 pytest 之前，能与既有依赖漂移故障独立报告。
 - repair suite 升级为 JSON v5：根据有效用例语言记录 Node、Go、Rust、Java、C/C++ 的固定版本 argv、可用状态和版本首行；历史 v1-v4 schema 保留。
 - 新增 preview-first `autofix evaluation-publish` 与 publication JSON schema v1：重新认证真实 repair suite v5、冻结语料、模型/工具链和计分一致性，显式摘要确认后发布不可覆盖的版本化证明。
 - 新增真实模型评测审核指南，区分私有原始 suite 与公开最小证明，说明失败成绩显式接受、release 版本策略及 SHA 不等于数字签名的信任边界。
