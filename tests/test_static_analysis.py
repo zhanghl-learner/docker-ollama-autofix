@@ -74,6 +74,11 @@ def test_project_venv_analyzer_uses_project_relative_executable(
     if os.name != "nt":
         executable.chmod(0o755)
     monkeypatch.setattr("autofix.static_analysis.shutil.which", lambda _: None)
+    # The hardened Docker runner mounts /tmp with noexec. Simulate the
+    # executable-bit result so discovery does not depend on mount flags.
+    monkeypatch.setattr(
+        "autofix.static_analysis._is_runnable_file", lambda path: path.is_file()
+    )
 
     inspection = inspect_static_analysis(tmp_path)
 
@@ -129,6 +134,9 @@ def test_detects_declared_local_eslint_script(
         "autofix.static_analysis.shutil.which",
         lambda name: f"/tools/{name}" if name == manager else None,
     )
+    monkeypatch.setattr(
+        "autofix.static_analysis._is_runnable_file", lambda path: path.is_file()
+    )
 
     inspection = inspect_static_analysis(tmp_path)
 
@@ -157,6 +165,9 @@ def test_eslint_config_without_script_uses_local_binary(
     monkeypatch.setattr(
         "autofix.static_analysis.shutil.which",
         lambda _: None,
+    )
+    monkeypatch.setattr(
+        "autofix.static_analysis._is_runnable_file", lambda path: path.is_file()
     )
 
     inspection = inspect_static_analysis(tmp_path)
@@ -417,6 +428,9 @@ def test_repair_static_analysis_rejects_project_local_tool_missing_from_worktree
     if os.name != "nt":
         executable.chmod(0o755)
     monkeypatch.setattr("autofix.static_analysis.shutil.which", lambda _: None)
+    monkeypatch.setattr(
+        "autofix.static_analysis._is_runnable_file", lambda path: path.is_file()
+    )
 
     result = runner.invoke(
         app,

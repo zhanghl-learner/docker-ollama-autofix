@@ -52,6 +52,7 @@ AutoFix 是 local-first、safety-first 的自动构建诊断、代码修复与�
 - Stage 37：固定 commit、许可证和离线 Unicode 契约的 Rust `strsim` 上游样本（本轮）。
 - Stage 37 收尾：整个冻结语料目录固定 LF；JavaScript 属性闭环兼容 CI 的 Node 22 参数名，并以文件产物而非终端折行验证 patch 输出。
 - Stage 37 CI 收尾：Python Docker 镜像显式固定并验证 `cryptography`，同时安装并探测 Git，保持容器环境与项目运行依赖、worktree 测试契约同步。
+- Stage 37 容器收尾：测试显式模拟 analyzer 可执行位，不因 Docker `/tmp:noexec` 误判；生产权限检查和容器 `noexec` 安全边界保持不变。
 
 ## 下一优先级
 
