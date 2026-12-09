@@ -9,6 +9,7 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK=1 \
     PYTHONUNBUFFERED=1
 
 RUN python -m pip install \
+    cryptography==46.0.3 \
     httpx==0.28.1 \
     pytest==9.0.2 \
     PyYAML==6.0.2 \

@@ -29,17 +29,33 @@ def test_real_image_identity_and_container_toolchain() -> None:
         configured.allow_network,
     )
     tools = collect_docker_toolchain_identity(
-        pinned, (("python", "--version"),)
+        pinned,
+        (
+            ("python", "--version"),
+            (
+                "python",
+                "-c",
+                "import cryptography; print(cryptography.__version__)",
+            ),
+        ),
     )
 
     assert image.reference == configured.image
     assert image.image_id.startswith("sha256:")
-    assert tools == [
-        {
-            "name": "python",
-            "command": ["python", "--version"],
-            "available": True,
-            "version": tools[0]["version"],
-        }
-    ]
+    assert tools[0] == {
+        "name": "python",
+        "command": ["python", "--version"],
+        "available": True,
+        "version": tools[0]["version"],
+    }
     assert str(tools[0]["version"]).startswith("Python 3.11")
+    assert tools[1] == {
+        "name": "python",
+        "command": [
+            "python",
+            "-c",
+            "import cryptography; print(cryptography.__version__)",
+        ],
+        "available": True,
+        "version": "46.0.3",
+    }
