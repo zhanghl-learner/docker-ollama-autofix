@@ -20,10 +20,10 @@ AutoFix 是一个本地优先、安全约束优先的代码修复工程原型与
 
 | 维度 | 0.19.0 已有证据 | 尚不能据此声称 |
 | --- | --- | --- |
-| 自动回归 | Windows 本机 346 项收集（345 通过、1 项真实 Docker 集成按环境跳过）；Docker CI job 已接入真实 image identity 探测 | 覆盖更多平台和真实工具链组合 |
+| 自动回归 | Windows 本机 387 项收集（386 通过、1 项真实 Docker 集成按环境跳过）；Docker CI job 已接入真实 image identity 探测 | 覆盖更多平台和真实工具链组合 |
 | 多语言闭环 | Python、Node.js、Go、C++、Java 的真实修复流程 | 对任意大型多语言仓库稳定成功 |
 | Docker | Python 专用镜像下的离线、受限验证 | 容器是恶意项目的强安全沙箱 |
-| 复杂评测 | Python、Node 两个多文件边界用例 | 两个样例代表实际总体成功率 |
+| 复杂评测 | 两个 synthetic 多文件边界用例，加 Python/Go/Rust 三个 commit-pinned 上游用例 | 五个样例代表实际总体成功率 |
 | 模型比较 | `qwen3:0.6b` 为 0/2；`qwen2.5-coder:7b` 为 2/2 | 更大模型一定正确或没有回归 |
 | 可恢复性 | preview、plan v4、apply、history、rollback、undo | 可以替代 Git 和人工审查 |
 
@@ -237,6 +237,8 @@ AutoFix 是一个本地优先、安全约束优先的代码修复工程原型与
 第三十五切片实现 Release Index v1：`evaluation-release-index` 重新认证 publication、provenance receipt 与 release binding 的完整摘要/身份链，生成确定性、不可覆盖、无本机路径的发布清单；独立索引签名/验证命令使用域分离 Ed25519 声明、重复审核 SHA 和外部可信公钥。GitHub workflow 只生成待审核 index，不接触私钥。下一阶段建立独立 draft→published workflow，要求可信公钥验证签名索引并确认 Release 资产集合完全匹配后才允许发布。
 
 第三十六切片实现独立 Draft→Published 门禁：`evaluation-verify-publish-gate` 从外部可信公钥和人工复核的 index SHA 出发，重新验证 publication/index/signature 三个规范文件、repository/tag/source/workflow 身份、Ed25519 authorizer、下载字节和 Draft Release 精确资产集合。`evaluation-publish-release.yml` 只能从 tag 手动调度，受第三个 Environment 审批且仅有 `contents: write`；发布前复核 draft，发布后确认资产清单不变并保存前后状态。下一阶段扩展 Rust/Java/C++ 的固定 commit 上游用例，并建立经真实模型运行和人工审核的版本化 baseline。
+
+第三十七切片加入 Rust `strsim` 0.11.1 Hamming 上游样本：以 crates.io 包内 `.cargo_vcs_info.json` 的完整 commit `76c5a900e6e12cfc605eee5ab6e36300384c8682` 绑定源码，保留 MIT 许可证、无依赖最小提炼、字符级多字节测试和单一 bytes/chars 故障注入。清单固定八文件树摘要，CI 固定 Rust 1.85.0 并执行 `cargo test --locked --offline`，本机无 Cargo 时不把静态门禁表述为真实 baseline。下一阶段增加 Java/C++ 上游样本，并在五案例语料上产生新的真实模型私有 suite 与人工审核 publication。
 
 ## 8. 文档维护规则
 

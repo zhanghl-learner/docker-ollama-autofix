@@ -263,7 +263,7 @@ offline bundle 可以打包 AutoFix wheelhouse、Docker image、Ollama GGUF/Mode
 
 ### 8.2 冻结基准
 
-当前复杂评测集包含四个 intermediate 用例：
+当前复杂评测集包含五个 intermediate 用例：
 
 | 用例 | 语言 | 来源 |
 | --- | --- | --- |
@@ -271,6 +271,7 @@ offline bundle 可以打包 AutoFix wheelhouse、Docker image、Ollama GGUF/Mode
 | `node-checkout-service` | JavaScript | 仓库内 synthetic fixture |
 | `python-more-itertools-take` | Python | 固定 more-itertools commit，MIT |
 | `go-stdlib-cutprefix` | Go | 固定 Go commit，BSD-3-Clause |
+| `rust-strsim-hamming` | Rust | 固定 strsim 0.11.1 VCS commit，MIT |
 
 `autofix-benchmark.yml` 保存来源、revision、许可证和完整源码树 SHA-256。`benchmark-verify` 会阻止用例静默变化。
 
@@ -393,14 +394,14 @@ src/autofix/
 | 最近本机结果 | 386 passed，1 skipped |
 | JSON Schema | 28 |
 | GitHub Actions 工作流 | 3 |
-| 冻结复杂评测用例 | 4 |
+| 冻结复杂评测用例 | 5 |
 
 唯一常规 skip 是需要显式开启并连接 Docker daemon 的真实 Docker 集成测试；CI 中存在独立 Docker job 构建受限镜像并运行该契约。
 
 工程验证还包括：
 
 - Windows 与 Linux CI；
-- Python 3.11、Node 22、Go 1.21.2 固定工具链；
+- Python 3.11、Node 22、Go 1.21.2、Rust 1.85.0 固定工具链；
 - wheel 构建与安装 smoke test；
 - schema Draft 2020-12 校验；
 - 真实临时 Git 仓库和 detached worktree；
@@ -475,7 +476,7 @@ src/autofix/
 ### 14.3 汇报时应主动说明
 
 - 当前成功率依赖模型规模、上下文命中率和项目测试质量；
-- 冻结基准只有四个复杂用例，不能代表所有真实仓库；
+- 冻结基准只有五个复杂用例，不能代表所有真实仓库；
 - 该工具的优势是受控闭环和可审计性，不是声称模型能够修复一切。
 
 ## 15. 已知限制
@@ -485,7 +486,7 @@ src/autofix/
 - 上下文选择以规则和轻量依赖关系为主，尚无完整 AST/符号图索引；
 - 小模型可能重复生成无效 proposal；
 - 属性测试当前重点覆盖 Python/Hypothesis 和 JavaScript/fast-check；
-- 真实上游冻结用例数量仍少，需要扩展 Rust、Java 和 C++；
+- 真实上游冻结用例数量仍少，需要扩展 Java 和 C++；
 - Docker 限制降低风险，但不能替代针对恶意构建脚本的虚拟机级沙箱；
 - GitHub 发布流程要求人工配置 Environments、tag 和 Draft Release；
 - 正式使用前仍需在真实仓库演练受保护 Environment、公钥变量、GitHub Release API 和人工审核交接；本机 workflow 契约测试不能替代现场验收；
@@ -495,7 +496,7 @@ src/autofix/
 
 ### 近期
 
-- 增加 Rust、Java、C++ 的真实上游冻结用例；
+- 增加 Java、C++ 的真实上游冻结用例；
 - 发布经人工审核的真实模型版本化 baseline；
 - 对真实 GitHub 发布链执行一次带审计证据的端到端演练，并记录密钥轮换与撤销流程；
 - 扩展静态分析器和环境诊断模式。

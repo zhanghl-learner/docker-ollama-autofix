@@ -189,7 +189,7 @@ src/autofix/
 
 `evaluation.py` 复用 `BuildStep`、`run_build`、`repair_project` 与 Docker runner，不复制 repair 算法。它只增加一个外部验收契约：用例必须在声明的步骤以预期退出码和输出特征稳定失败；模型修复必须通过原命令矩阵；最终变更路径必须落在 `allowed_change_paths` 内；`required_change_paths` 必须全部命中。
 
-`benchmark.py` 位于评测之前和之后，但不参与修复：之前严格核对 `autofix-benchmark.yml` 是否完整声明所有用例，并以相对路径、长度和原始 bytes 形成有界源码树摘要；之后只在 mode 和 `relative_root → contract_sha256` 集合完全一致时比较方向性指标。这样可以阻止用例内容、故障契约或题集发生变化后仍把 pass-rate 差值解释为能力趋势。
+`benchmark.py` 位于评测之前和之后，但不参与修复：之前严格核对 `autofix-benchmark.yml` 是否完整声明所有用例，并以相对路径、长度和原始 bytes 形成有界源码树摘要；之后只在 mode 和 `relative_root → contract_sha256` 集合完全一致时比较方向性指标。这样可以阻止用例内容、故障契约或题集发生变化后仍把 pass-rate 差值解释为能力趋势。当前冻结语料由两个 synthetic 用例及 Python/Go/Rust 三个完整 commit 上游提炼组成；Rust crate 无第三方依赖并强制 Cargo offline，工具链版本继续由 suite runtime identity 记录。
 
 ```mermaid
 flowchart LR

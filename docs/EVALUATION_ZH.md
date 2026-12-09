@@ -204,7 +204,7 @@ repair 用例失败不一定存在异常：候选可能通过全部静态门禁�
 
 ### 6.3 冻结输入与趋势门禁
 
-`autofix-benchmark.yml` 可以把每个用例绑定到来源、revision、license 和完整源码树摘要；`benchmark-verify` 在评测前阻断未声明用例与任意字节 drift。当前包含两个 synthetic 用例，以及固定到完整 commit 的 `more-itertools`/MIT 与 Go 标准库/BSD-3-Clause 上游用例。`evaluation-trend` 要求两份 suite 的题集、模型 digest/量化身份、runner、尝试上限、主机与语言工具链完全一致。详细格式见[冻结评测基准与趋势比较](BENCHMARKING_ZH.md)。
+`autofix-benchmark.yml` 可以把每个用例绑定到来源、revision、license 和完整源码树摘要；`benchmark-verify` 在评测前阻断未声明用例与任意字节 drift。当前包含两个 synthetic 用例，以及固定到完整 commit 的 `more-itertools`/MIT、Go 标准库/BSD-3-Clause 和 Rust `strsim`/MIT 上游用例。Rust 样本用无依赖离线 crate 保留字符级 Hamming 契约，并只注入字节迭代的 Unicode 边界故障。`evaluation-trend` 要求两份 suite 的题集、模型 digest/量化身份、runner、尝试上限、主机与语言工具链完全一致。详细格式见[冻结评测基准与趋势比较](BENCHMARKING_ZH.md)。
 
 后续评测工作按以下顺序推进：
 

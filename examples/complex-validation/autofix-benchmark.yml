@@ -29,3 +29,10 @@ cases:
       revision: 4aeb4338ae1407d8da9723e86da99efeb446f719
       license: MIT
     tree_sha256: 2d2c8a870c1882339546bf5098793597fec4825dbb975fff30d4052fa85f200b
+  - path: rust-strsim-hamming
+    source:
+      kind: upstream
+      repository: https://github.com/rapidfuzz/strsim-rs
+      revision: 76c5a900e6e12cfc605eee5ab6e36300384c8682
+      license: MIT
+    tree_sha256: 4809e0a8fafd388f24e07ede99ebede3827e9f068735027dd8a8eb78b6910367

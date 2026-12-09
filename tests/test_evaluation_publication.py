@@ -103,6 +103,12 @@ def _suite(
                     "available": True,
                     "version": "v24.14.0",
                 },
+                {
+                    "name": "rust",
+                    "command": ["rustc", "--version"],
+                    "available": True,
+                    "version": "rustc 1.85.0 (4d91de4e4 2025-02-17)",
+                },
             ],
         },
         "metrics": {
@@ -143,10 +149,11 @@ def test_review_builds_path_free_source_bound_publication(tmp_path: Path) -> Non
 
     assert payload["suite_passed"] is True
     assert payload["source_suite_sha256"] == hashlib.sha256(suite.read_bytes()).hexdigest()
-    assert len(payload["benchmark"]["cases"]) == 4
+    assert len(payload["benchmark"]["cases"]) == 5
     assert [item["command"] for item in payload["runtime_identity"]["toolchains"]] == [
         ["go", "version"],
         ["node", "--version"],
+        ["rustc", "--version"],
     ]
     serialized = json.dumps(payload)
     assert "PRIVATE" not in serialized

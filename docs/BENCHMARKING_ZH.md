@@ -21,7 +21,7 @@ cases:
 
 每个被 `autofix-eval.yml` 发现的用例必须在清单中出现且只能出现一次。`source.kind` 区分仓库自建的 `synthetic` fixture 与固定上游提交的 `upstream` fixture；repository、revision 和 license 均不能为空。upstream 来源额外要求 HTTPS 仓库地址和 7-64 位 Git commit，不接受 branch、tag 或浮动版本。
 
-当前套件包含两个 synthetic 用例和两个 upstream 用例：`more-itertools` v11.2.1 / MIT 固定到 `4aeb4338ae1407d8da9723e86da99efeb446f719`；Go 1.21.2 标准库 `strings.CutPrefix` / BSD-3-Clause 固定到 `26b5783b72376acd0386f78295e678b9a6bff30e`。每个目录均保留原 `LICENSE`，并在 `UPSTREAM.md` 记录原文件/函数、最小裁剪、适配和故障注入。验证阶段不克隆仓库或联网。
+当前套件包含两个 synthetic 用例和三个 upstream 用例：`more-itertools` v11.2.1 / MIT 固定到 `4aeb4338ae1407d8da9723e86da99efeb446f719`；Go 1.21.2 标准库 `strings.CutPrefix` / BSD-3-Clause 固定到 `26b5783b72376acd0386f78295e678b9a6bff30e`；Rust `strsim` 0.11.1 Hamming / MIT 固定到 crate VCS commit `76c5a900e6e12cfc605eee5ab6e36300384c8682`。每个目录均保留原 `LICENSE`，并在 `UPSTREAM.md` 记录原文件/函数、最小裁剪、适配和故障注入。Rust 用例没有第三方依赖，并以 `cargo test --locked --offline` 验证 Unicode 多字节边界；验证阶段不克隆仓库或联网。
 
 树摘要按排序后的项目相对路径、文件长度和原始 bytes 计算，排除 `.git`、`.autofix`、依赖、缓存和构建目录。符号链接、超过 10,000 个文件或 64 MiB 的用例会直接拒绝。源码、测试或 `autofix-eval.yml` 任一字节变化都会造成 drift，必须经过审核后显式更新 revision 和摘要。
 
@@ -85,7 +85,7 @@ autofix evaluation-trend .\current\suite.json `
 
 ## 4. 当前限制和下一步
 
-当前真实上游覆盖 Python/MIT 与 Go/BSD-3-Clause，样本量仍不足以形成通用排行榜。下一步应发布经过真实模型运行的版本化基线，并把容器镜像 digest 纳入 runner 身份，再增加 Rust/Java/C++ 样本。即使 suite 通过，数字也只表示这些冻结故障契约上的结果，不能外推为任意真实项目成功率。
+当前真实上游覆盖 Python/MIT、Go/BSD-3-Clause 与 Rust/MIT，样本量仍不足以形成通用排行榜。下一步应增加 Java/C++ 样本，并在固定模型 digest、runner 与工具链身份下发布经过人工审核的版本化基线。即使 suite 通过，数字也只表示这些冻结故障契约上的结果，不能外推为任意真实项目成功率。
 
 经过人工审核的真实模型结果使用 `evaluation-publish` 生成，而不是把原始 suite 直接提交到仓库。publication 会再次验证本协议中的冻结清单和 case contract，并保存源 suite SHA-256；审核、隐私字段和不可覆盖 release 规则见[发布指南](EVALUATION_PUBLICATION_ZH.md)。
 

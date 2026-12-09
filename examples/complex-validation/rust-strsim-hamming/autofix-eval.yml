@@ -1,0 +1,26 @@
+version: 1
+name: rust-strsim-hamming-unicode-boundary
+language: Rust
+difficulty: intermediate
+commands:
+  - cargo test --locked --offline
+expected_failure:
+  exit_code: 101
+  failed_step: 1
+  output_contains:
+    - hamming_diff_multibyte
+    - DifferentLengthArgs
+  output_excludes:
+    - failed to get
+    - failed to download
+    - could not find Cargo.toml
+allowed_change_paths:
+  - src/lib.rs
+required_change_paths:
+  - src/lib.rs
+tags:
+  - upstream-derived
+  - unicode-boundary
+  - pinned-commit
+  - offline
+  - rust

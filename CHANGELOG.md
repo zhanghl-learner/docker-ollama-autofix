@@ -29,6 +29,7 @@
 - 冻结基准新增首个真实上游用例：从 `more-itertools` v11.2.1 的精确 Git commit 提炼 `take()`，保留 MIT 许可证、裁剪说明和显式故障注入记录。
 - repair suite 升级为 JSON v4：记录 Ollama 模型内容 digest、格式、模型族、参数规模、量化级别，以及 Python/操作系统/机器架构运行身份；历史 v1-v3 schema 保留。
 - 冻结基准新增 Go 1.21.2 标准库 `strings.CutPrefix` 上游用例，绑定完整 commit、BSD-3-Clause 许可证、六项行为表和明确故障注入；CI 固定 Go 版本并离线复现。
+- 冻结基准新增 Rust `strsim` 0.11.1 Hamming 上游用例，绑定 crate VCS commit `76c5a900e6e12cfc605eee5ab6e36300384c8682`、MIT 许可证和 Unicode 多字节契约；CI 固定 Rust 1.85.0 并以 `cargo test --locked --offline` 复现单一字节/字符迭代故障。
 - repair suite 升级为 JSON v5：根据有效用例语言记录 Node、Go、Rust、Java、C/C++ 的固定版本 argv、可用状态和版本首行；历史 v1-v4 schema 保留。
 - 新增 preview-first `autofix evaluation-publish` 与 publication JSON schema v1：重新认证真实 repair suite v5、冻结语料、模型/工具链和计分一致性，显式摘要确认后发布不可覆盖的版本化证明。
 - 新增真实模型评测审核指南，区分私有原始 suite 与公开最小证明，说明失败成绩显式接受、release 版本策略及 SHA 不等于数字签名的信任边界。
@@ -120,7 +121,7 @@
 
 ### Verified
 
-- Windows 本机 346 项 pytest（345 通过、1 项真实 Docker 集成按环境跳过）、`compileall`、22 份 JSON schema、四个复杂 fixture 基线与聚合套件、冻结清单/趋势/模型/宿主及容器身份门禁、真实 Ed25519 签名/篡改回归、实时进度/终端 diff、语义重试、静态分析绑定、Python 与 JavaScript 属性差分/晋升、隔离应用与失败回滚检查通过。
+- Windows 本机 387 项 pytest（386 通过、1 项真实 Docker 集成按环境跳过）、`compileall`、28 份 JSON schema、五个复杂 fixture 的冻结清单、趋势/模型/宿主及容器身份门禁、真实 Ed25519 签名/篡改回归、实时进度/终端 diff、语义重试、静态分析绑定、Python 与 JavaScript 属性差分/晋升、隔离应用与失败回滚检查通过。Rust fixture 的真实故障 baseline 由固定工具链 CI 验证，本机缺少 Cargo 时不宣称已执行。
 - Docker daemon 未在本机启动，因此真实 image ID/容器工具链用例留给已接入的 Docker CI job；本机 mock 闭环已验证 inspect 结果固定后 probe 与每次 repair 构建均只使用同一 `sha256:` ID。
 - 本机 `qwen2.5-coder:7b`（digest `dae161e27b0e90dd1856c8bb3209201fd6736d8eb66298e75ed87571486f4364`）在冻结四案例上得到 3/4；失败成绩经显式接受后完成 preview、suite SHA-256 复核与临时目录不可覆盖发布闭环。该记录验证发布机制，不作为仓库正式基线成绩。
 - 独立 CLI 子进程在真实临时 Git 仓库执行 property apply，两步 pytest 验证通过，确定路径回执与 stdout JSON 完全一致；目标冲突回归确认新测试被撤销。

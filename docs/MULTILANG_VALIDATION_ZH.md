@@ -19,7 +19,7 @@
 
 Docker 本轮只对 Python 声明成功，因为本机没有 Node、Go、C++、Java 的专用离线镜像。其余成功组使用真实本机工具链。
 
-冻结聚合套件现在额外包含 Go 1.21.2 标准库 `strings.CutPrefix` 的 commit-pinned BSD-3-Clause 提炼样本。它与 Python/MIT 的 `more-itertools` 样本共同验证 upstream provenance；repair suite v6 会把实际 `go version` 和 `node --version` 首行写入宿主或容器运行身份，Docker 还绑定实际执行的 image ID，趋势比较不再依赖文档手工注明工具链。
+冻结聚合套件现在包含三个 commit-pinned 上游提炼样本：Python/MIT 的 `more-itertools`、Go/BSD-3-Clause 的 `strings.CutPrefix`，以及 Rust/MIT 的 `strsim` Hamming。Rust fixture 固定到 crate 0.11.1 的 VCS commit，保留字符级多字节测试并用 `cargo test --locked --offline` 执行；repair suite v6 会把实际 `python`、`go version`、`rustc --version` 等首行写入宿主或容器运行身份，Docker 还绑定实际执行的 image ID，趋势比较不再依赖文档手工注明工具链。
 
 ## 2. 验收协议
 
@@ -174,7 +174,7 @@ autofix repair examples\multilang-validation\gradle-missing
 
 ## 8. 结论
 
-在这台机器已经安装的真实工具链范围内，AutoFix 已完成 Python、Node.js、Go、C++、Java 五种语言的源码修改闭环；Python 额外完成 Docker 离线隔离验证。Rust、Maven、Gradle 因工具缺失未声称修复成功，但环境门禁行为符合设计。
+在这台机器已经安装的真实工具链范围内，AutoFix 已完成 Python、Node.js、Go、C++、Java 五种语言的源码修改闭环；Python 额外完成 Docker 离线隔离验证。Rust 本机仍因工具缺失未声称修复成功；新增 Rust fixture 的真实 baseline 由固定 Rust 1.85.0 的 Windows/Linux CI 执行。Maven、Gradle 的环境门禁行为符合设计。
 
 因此准确结论是：AutoFix 的语言无关 repair 管线能够处理多种文本源码和构建矩阵；最终覆盖范围仍取决于真实工具链、项目测试质量、Docker 镜像内容以及本地模型能力。
 

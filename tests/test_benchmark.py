@@ -63,15 +63,18 @@ def test_repository_benchmark_manifest_matches_every_case() -> None:
         "node-checkout-service",
         "python-more-itertools-take",
         "python-order-service",
+        "rust-strsim-hamming",
     ]
     assert all(case.file_count > 0 for case in result.cases)
     upstream = [case for case in result.cases if case.source.kind == "upstream"]
     assert [(case.source.repository, case.source.license) for case in upstream] == [
         ("https://github.com/golang/go", "BSD-3-Clause"),
         ("https://github.com/more-itertools/more-itertools", "MIT"),
+        ("https://github.com/rapidfuzz/strsim-rs", "MIT"),
     ]
     assert upstream[0].source.revision == "26b5783b72376acd0386f78295e678b9a6bff30e"
     assert upstream[1].source.revision == "4aeb4338ae1407d8da9723e86da99efeb446f719"
+    assert upstream[2].source.revision == "76c5a900e6e12cfc605eee5ab6e36300384c8682"
 
 
 def test_benchmark_detects_source_tree_drift(tmp_path: Path) -> None:
