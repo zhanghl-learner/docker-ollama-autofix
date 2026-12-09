@@ -79,7 +79,7 @@
 ### Changed
 
 - 冻结复杂评测目录统一强制 LF，避免 Windows `core.autocrlf` 改写旧用例并造成跨平台树摘要漂移；Node 22 属性测试改用其官方 experimental isolation 参数名，同时保留 Node 24 兼容性。
-- 受限 Python Docker 镜像补齐固定版本 `cryptography` 运行依赖，并在真实 Docker 集成测试中显式验证其可导入版本，防止签名模块在容器 pytest 收集阶段退出。
+- 受限 Python Docker 镜像补齐固定版本 `cryptography` 与 Git 测试工具链，并在真实 Docker 集成测试中显式验证二者，防止签名模块在 pytest 收集阶段退出或 Git/worktree 契约在容器中误失败。
 - Python 与 JavaScript 属性 apply 共用 reviewed plan 认证、唯一 Git 目标检查、默认回滚文件创建和不可覆盖回执发布原语，减少高权限安全逻辑分叉。
 - `evaluation-trend` 除题集契约外还要求模型、digest/量化元数据、runner、尝试上限和运行环境身份一致，拒绝把运行条件变化报告为算法回归。
 - 工具链身份只运行 PATH 解析后的固定可执行文件与参数，禁用 shell、限制 5 秒和 500 字符，不安装依赖，也不把主机绝对路径写入报告。

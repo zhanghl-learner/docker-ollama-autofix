@@ -37,6 +37,7 @@ def test_real_image_identity_and_container_toolchain() -> None:
                 "-c",
                 "import cryptography; print(cryptography.__version__)",
             ),
+            ("git", "--version"),
         ),
     )
 
@@ -59,3 +60,7 @@ def test_real_image_identity_and_container_toolchain() -> None:
         "available": True,
         "version": "46.0.3",
     }
+    assert tools[2]["name"] == "git"
+    assert tools[2]["command"] == ["git", "--version"]
+    assert tools[2]["available"] is True
+    assert str(tools[2]["version"]).startswith("git version ")
